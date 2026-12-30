@@ -42,8 +42,8 @@ Never commit files of Windows or of other people's programs, not even for a test
 ./scripts/test_apps.sh
 ```
 
-For every pull request GitHub builds the app, installs Windows 11 on an ARM64 computer and runs those guest tests that need no
-phone, also as on an older processor and an older Linux. The app it built can be downloaded from the run (*LocalRun-Pocket-debug*). The
+For every pull request GitHub builds the app. Started by hand (*Run workflow*), it also installs Windows 11 on an ARM64 computer and runs those
+guest tests that need no phone, also as on an older processor and an older Linux. The app it built can be downloaded from the run (*LocalRun-Pocket-debug*). The
 first time, a maintainer has to allow the run.
 
 A fix comes with a test where that is possible: a script in `tests/guest` with its expected output, which must not depend on

@@ -85,7 +85,7 @@ jobs:
 
   windows:
     needs: [checks, apk]
-    if: ${{ needs.checks.outputs.windows == 'true' }}
+    if: ${{ github.event_name == 'workflow_dispatch' }}  # it downloads Windows: only for who starts it by hand and has a license
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 40
     env:
