@@ -45,9 +45,9 @@ Three things that many reports turn out to be:
   the GPU lacks. That Task Manager shows no GPU does not mean that it is not used.
 - **Windows is gone after a while.** Android ended it to get memory back. Close other apps before a browser is opened, and see
   [When Android ends Windows](use.md#when-android-ends-windows).
-- **An installer fails.** Many installers are 32-bit programs, also those of 64-bit programs. They need LocalRun 0.2.5 or later, and a Windows
-  that was installed with it.
+- **An installer fails.** Many installers are 32-bit programs, also those of 64-bit programs. They work only in a
+  Windows that LocalRun itself installed.
 
 *Help and feedback* → *Report a problem* → *Save and open GitHub* puts a log into the phone's `Download/LocalRun` folder and opens the page for
-a new [issue](https://github.com/localrunpocket/localrun-pocket/issues/new/choose): attach the file there. LocalRun is developed on one phone, a Pixel 10 Pro, so reports from others help most.
+a new [issue](https://github.com/localrunpocket/localrun-pocket/issues/new/choose): attach the file there. LocalRun is developed on one phone, an Infinix Note 60 Pro, so reports from others help most.
 Nothing is sent by itself.

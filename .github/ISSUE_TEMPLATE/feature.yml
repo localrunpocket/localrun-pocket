@@ -16,5 +16,5 @@ body:
     attributes:
       label: LocalRun version and phone
       description: The version is in the app under *About*. It may be there already in a newer one.
-      placeholder: 0.9.5, Pixel 10 Pro
+      placeholder: 0.9.6, Infinix Note 60 Pro
     validations: { required: true }

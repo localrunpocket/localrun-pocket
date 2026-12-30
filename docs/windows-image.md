@@ -9,7 +9,7 @@ license terms apply to it.
 LocalRun is made for **Windows 11 Pro 26H2, build 26300.10251**, the version Microsoft offers now, and tested as a whole with it.
 Other versions are not supported.
 
-LocalRun 0.1.0 to 0.1.2 installed 24H2. A Windows that is installed stays what it is when LocalRun is updated, but nothing is
+PocketNT 0.1.0 to 0.1.2 installed 24H2. A Windows that is installed stays what it is when LocalRun is updated, but nothing is
 tested with 24H2 any more. To move to 26H2, use *Install Windows again*. Your files stay, installed
 programs and settings do not.
 
