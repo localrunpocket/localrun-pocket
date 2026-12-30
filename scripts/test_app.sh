@@ -65,6 +65,14 @@ more "--es run notepad.exe"
 wait_for 'window [0-9]+ notepad.exe' 20 && r= || r="no window"
 result "a program" "$r"
 
+more "--es run 'C:\Windows\explorer.exe'"
+if ! wait_for 'window [0-9]+ explorer.exe' 30; then r="no window"
+else
+    w=$(said | grep -oE 'window [0-9]+ explorer.exe' | head -1 | cut -d' ' -f2)
+    wait_for "gone $w$" 8 && r="it closed by itself" || r=
+fi
+result "File Explorer stays" "$r"
+
 more "--es own regedit.exe"
 if ! wait_for 'window [0-9]+ regedit.exe' 20; then r="no window"
 elif ! wait_for 'alone' 5; then r="not by itself"

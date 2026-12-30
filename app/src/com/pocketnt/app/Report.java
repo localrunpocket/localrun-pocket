@@ -422,10 +422,17 @@ final class Report {
             MAIL = Pattern.compile("[\\w.+-]+@[\\w-]+\\.[\\w.-]+"),
             OWN = Pattern.compile("(?i)(Users[\\\\/]+user[\\\\/]+(?:Desktop|Documents|Downloads|Pictures|Music|Videos))[\\\\/]" + REST),
             DRIVE = Pattern.compile("(?i)\\bD:[\\\\/]" + REST),
+            // Only COM's class IDs may stay.
+            STARTED = Pattern.compile("(?m)(\\[process] started [^\\r\\n]*? as child \\d+: (?:\"[^\"\\r\\n]*\"|[^\\s\"]+))[ \\t]+(?!(?:/factory,)?\\{[0-9A-Fa-f-]{36}\\}(?: -Embedding)?[ \\t]*$)[^\\r\\n]+"),
+            CONNECT = Pattern.compile("(\\[net] (?:connect|bind) to )\\S+?(:\\d+)?(?=:? |:?$)", Pattern.MULTILINE),
+            ASKED = Pattern.compile("(\\[net] name )\\S+"),
             STORAGE = Pattern.compile("(/storage/emulated/\\d+|/sdcard)/" + REST);
 
     /** Without the names of the user's files, web addresses and mail addresses. A log has a hundred thousand lines, and most have none. */
     static String clean(String s) {
+        // What programs were started with may hold passwords and names, and where they connect to tells what the user does.
+        if (s.contains("[process] started ")) s = STARTED.matcher(s).replaceAll("$1 (what follows is left out)");
+        if (s.contains("[net] ")) s = ASKED.matcher(CONNECT.matcher(s).replaceAll("$1...$2")).replaceAll("$1...");
         if (s.contains("://")) s = WEB.matcher(s).replaceAll("$1://...");
         if (s.indexOf('@') >= 0) s = MAIL.matcher(s).replaceAll("...@...");
         if (s.indexOf(':') >= 0 || s.indexOf('\\') >= 0 || s.indexOf('/') >= 0) {

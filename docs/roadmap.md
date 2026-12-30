@@ -1,7 +1,6 @@
 # Roadmap
 
 - **PocketNT's newer versions.** LocalRun Pocket is made from PocketNT 0.3.1. Its later repairs come next.
-- **File Explorer without a folder.** Started with no folder named, it ends as it opens. LocalRun opens it at `C:\` instead; the cause is not found yet.
 - **More phones.** It has been tried on one.
 - **A list of programs that are known to run well**, with the makers' own downloads.
 

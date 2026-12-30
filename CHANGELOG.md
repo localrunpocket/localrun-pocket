@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.9.5
+## 0.9.6
 
 The first public version of LocalRun Pocket. It is made from PocketNT 0.3.1, with these changes:
 
@@ -12,7 +12,8 @@ The first public version of LocalRun Pocket. It is made from PocketNT 0.3.1, wit
 - **A connection without working IPv6** no longer costs half a minute: IPv4 follows after three seconds.
 - **LibreOffice** is in *Get programs*.
 - **Edge no longer keeps the mouse** after its window was sized.
-- **File Explorer opens from Start.**
+- **File Explorer stays open.** It could end at once when it was opened. The repair is from PocketNT 0.3.3, and one for programs with a console from its 0.3.5.
+- **Reports leave out** what programs were started with, and the names and addresses they connect to.
 - **Other apps on the phone cannot speak to the pipes of Windows' programs**, and Android does not back Windows up to the cloud.
 
 ---

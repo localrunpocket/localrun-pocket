@@ -18,7 +18,7 @@ body:
     attributes:
       label: LocalRun version, language of Windows, phone
       description: The version is in the app under *About*, and in the name of the log file.
-      placeholder: 0.9.5, English, Pixel 10 Pro
+      placeholder: 0.9.6, English, Pixel 10 Pro
     validations: { required: true }
   - type: textarea
     id: steps

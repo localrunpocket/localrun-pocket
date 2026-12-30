@@ -23,7 +23,7 @@ body:
     attributes:
       label: LocalRun version and language of Windows
       description: The version is in the app under *About*, and in the name of the log file.
-      placeholder: 0.9.5, English
+      placeholder: 0.9.6, English
     validations: { required: true }
   - type: dropdown
     id: far

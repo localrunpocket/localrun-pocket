@@ -5,7 +5,7 @@
 <p align="center"><b>Windows programs on your Android phone, on a glass desktop.</b><br>
 No root, no cloud, no computer. Based on <a href="https://github.com/everettjf/PocketNT">PocketNT</a>.</p>
 
-<p align="center"><a href="https://github.com/localrunpocket/localrun-pocket/releases/latest">Download</a> · <a href="https://localrun.io">localrun.io</a> · <a href="docs/use.md">How to use it</a> · <a href="README.id.md">Bahasa Indonesia</a></p>
+<p align="center"><a href="https://github.com/localrunpocket/localrun-pocket/releases/latest">Download</a> · <a href="https://localrun.io">localrun.io</a> · <a href="docs/use.md">How to use it</a> · <a href="https://buymeacoffee.com/localrun">Buy me a coffee</a> · <a href="README.id.md">Bahasa Indonesia</a></p>
 
 ![The Start menu of LocalRun Pocket on a phone](docs/images/start.jpg)
 
@@ -70,6 +70,10 @@ git clone https://github.com/localrunpocket/localrun-pocket.git && cd localrun-p
 
 [Development](docs/development.md) says what it needs. More: [use](docs/use.md) · [programs](docs/programs.md) · [architecture](docs/architecture.md) ·
 [roadmap and known limits](docs/roadmap.md) · [contributing](CONTRIBUTING.md)
+
+## Support the project
+
+LocalRun Pocket is free. If it is useful to you, you can [buy me a coffee](https://buymeacoffee.com/localrun). That supports LocalRun Pocket, not PocketNT or its authors.
 
 ## Contact
 

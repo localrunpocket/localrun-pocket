@@ -474,7 +474,10 @@ NTSYS(NtCreateUserProcess) {
     }
     std::thread(reap, proc, th).detach();
     if (!(tflags & THREAD_CREATE_FLAGS_CREATE_SUSPENDED)) resume_remote(*th);
-    PN_INFO("[process] started %s as child %d: %s", narrow(spec.image).c_str(), proc->host_pid, narrow(spec.cmdline).c_str());
+    std::string line = narrow(spec.cmdline);
+    for (char& ch : line)
+        if (ch == '\n' || ch == '\r') ch = ' ';  // one line, so that the app's report can leave it out as a whole
+    PN_INFO("[process] started %s as child %d: %s", narrow(spec.image).c_str(), proc->host_pid, line.c_str());
     return st::SUCCESS;
 }
 
