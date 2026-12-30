@@ -1,5 +1,7 @@
 # Architecture
 
+> From [PocketNT](https://github.com/everettjf/PocketNT), which LocalRun Pocket is based on; the parts it describes are PocketNT's.
+
 PocketNT is one program, `pocketnt`, that plays the part of the Windows kernel for the
 Windows code it loads. This page follows a program from start to its first window.
 

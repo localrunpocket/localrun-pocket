@@ -63,7 +63,7 @@ final class PanelView extends View {
     private String composing = "";
     private String typed;  // how much of it Windows has already, null where it is drawn here
     private float unit = 1;  // how many of Windows' pixels one at 96 DPI is
-    private final CursorArt cursorArt = new CursorArt();
+    private final CursorArt cursorArt = new CursorArt(getContext());
 
     PanelView(Context ctx) {
         super(ctx);
@@ -1026,6 +1026,7 @@ final class PanelView extends View {
     }
 
     private int pointer = PointerIcon.TYPE_ARROW;
+    private PointerIcon pointerIcon;
 
     /** The desktop has no pointer of its own: Android's takes the shape Windows wants. */
     void setPointerShape(int shape) {
@@ -1047,12 +1048,14 @@ final class PanelView extends View {
             case 32651: pointer = PointerIcon.TYPE_HELP; break;
             default: pointer = PointerIcon.TYPE_ARROW;
         }
-        setPointerIcon(PointerIcon.getSystemIcon(getContext(), pointer));
+        pointerIcon = WindowsCursors.icon(getContext(), shape, dp(32) * pointerSize / 100f);
+        if (pointerIcon == null) pointerIcon = PointerIcon.getSystemIcon(getContext(), pointer);
+        setPointerIcon(pointerIcon);
     }
 
     @Override
     public PointerIcon onResolvePointerIcon(MotionEvent e, int index) {
-        return PointerIcon.getSystemIcon(getContext(), pointer);
+        return pointerIcon != null ? pointerIcon : PointerIcon.getSystemIcon(getContext(), pointer);
     }
 
     // ---- The virtual mouse ----

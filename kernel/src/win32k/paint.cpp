@@ -1,5 +1,6 @@
 // Painting: visible regions, update areas, WM_PAINT, scrolling, and the window frame.
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 
 #include "../boot.hpp"
@@ -147,54 +148,89 @@ void erase_now(Call& c, Window* w) {
         if (!k->dead) erase_now(c, k);
 }
 
-// The glyphs of the caption buttons, centred in b.
-static void caption_glyph(Painter& p, const Rect& b, int kind, u32 px, bool optical_center) {
-    const i32 n = dp(10), pen = std::max(1, dp(1)), x = (b.left + b.right) / 2 - n / 2, y = (b.top + b.bottom) / 2 - n / 2;
-    auto box = [&](i32 l, i32 t, i32 n) {
-        p.fill(Rect{l, t, l + n, t + pen}, px);
-        p.fill(Rect{l, t + n - pen, l + n, t + n}, px);
-        p.fill(Rect{l, t, l + pen, t + n}, px);
-        p.fill(Rect{l + n - pen, t, l + n, t + n}, px);
-    };
-    if (kind == 0) {  // close
-        for (i32 k = 0; k < pen; ++k) {
-            p.line(x + k, y, x + n - pen + k, y + n - 1, px);
-            p.line(x + n - pen + k, y, x + k, y + n - 1, px);
+i32 caption_button_width(const Window* w) {
+    return (w->style() & WS_MINIMIZE) || (w->exstyle() & WS_EX_TOOLWINDOW) ? dp(28) : dp(36);
+}
+
+// A window that floats on the desktop, with its shadow; not one that is maximized, minimized or drawn by its program.
+static bool floats(const Window* w) {
+    return !w->child() && !(w->style() & (WS_MINIMIZE | WS_MAXIMIZE)) && !w->view_w && !w->layered && !w->has_shape;
+}
+
+u32 caption_face(const Window* w) {
+    if (w->dark) return w->nc_active ? 0x202020 : 0x2B2B2B;
+    return floats(w) ? (w->nc_active ? 0xF3F4F6 : 0xF7F7F7) : 0xFFFFFF;
+}
+
+static u32 between(u32 a, u32 b, float k) {
+    u32 out = 0;
+    for (int sh : {0, 8, 16}) {
+        const float x = a >> sh & 0xFF, y = b >> sh & 0xFF;
+        out |= static_cast<u32>(x + (y - x) * k + .5f) << sh;
+    }
+    return out;
+}
+
+// A round button in the middle of b, with smooth edges on the title bar's colour.
+static void disc(Painter& p, const Rect& b, i32 size, u32 px, u32 under) {
+    const i32 left = (b.left + b.right - size) / 2, top = (b.top + b.bottom - size) / 2;
+    const float r = size / 2.f;
+    for (i32 y = 0; y < size; ++y) {
+        i32 from = -1, to = -1;  // the pixels that are all inside
+        for (i32 x = 0; x < size; ++x) {
+            const float dx = x + .5f - r, dy = y + .5f - r;
+            const float k = std::clamp(r + .5f - std::sqrt(dx * dx + dy * dy), 0.f, 1.f);
+            if (k >= 1) {
+                if (from < 0) from = x;
+                to = x + 1;
+            } else if (k > 0) {
+                p.fill(Rect{left + x, top + y, left + x + 1, top + y + 1}, between(under, px, k));
+            }
         }
-    } else if (kind == 1) {  // maximize
-        box(x, y, n);
-    } else if (kind == 2) {  // restore
-        const i32 by = dp(2);
-        box(x, y + by, n - by);
-        p.fill(Rect{x + by, y, x + n, y + pen}, px);
-        p.fill(Rect{x + n - pen, y, x + n, y + n - by}, px);
-        p.fill(Rect{x + n - by, y + n - by - pen, x + n, y + n - by}, px);
-        p.fill(Rect{x + by, y, x + by + pen, y + by}, px);
-    } else {  // minimize
-        // Centre the actual stroke, not the top row of a multi-pixel pen.
-        const i32 mid = optical_center ? b.top + (b.height() - pen) / 2 : y + n / 2;
-        p.fill(Rect{x, mid, x + n, mid + pen}, px);
+        if (from >= 0) p.fill(Rect{left + from, top + y, left + to, top + y + 1}, px);
     }
 }
 
-// The buttons at the end of the caption, y0 being its top and x1 its right end. Returns where they begin.
-static i32 caption_buttons(Painter& p, Window* w, i32 x1, i32 y0, i32 height, bool optical_center = false) {
-    u32 style = w->style(), ex = w->exstyle(), ink = !w->nc_active ? 0x808080 : w->dark ? 0xFFFFFF : 0x000000;
-    const u32 faint = w->dark ? 0x5A5A5A : 0xC0C0C0;
-    if (!(style & WS_SYSMENU)) return x1;
-    i32 bx = x1, bw = (style & WS_MINIMIZE) || (ex & WS_EX_TOOLWINDOW) ? dp(28) : dp(46);
-    auto button = [&](u32 hit, int kind, u32 px) {
-        bx -= bw;
-        if (w->pressed == hit) {
-            p.fill(Rect{bx, y0, bx + bw, y0 + height}, hit == 20 ? 0xC42B1C : w->dark ? 0x454545 : 0xE0E0E0);
-            if (hit == 20) px = 0xFFFFFF;
+// The signs on them, in the middle of b: 0 close, 1 maximize, 2 restore, 3 minimize.
+static void caption_glyph(Painter& p, const Rect& b, i32 size, int kind, u32 px) {
+    const i32 pen = std::max(1, dp(1));
+    i32 n = std::max(4, dp(6));
+    n += (size - n) & 1;  // so that both have the same middle
+    const i32 x = (b.left + b.right - size) / 2 + (size - n) / 2, y = (b.top + b.bottom - size) / 2 + (size - n) / 2;
+    if (kind == 0) {
+        for (i32 k = 0; k < pen; ++k) {
+            p.line(x + k, y, x + n - pen + k, y + n - pen, px);
+            p.line(x + n - pen + k, y, x + k, y + n - pen, px);
         }
-        caption_glyph(p, Rect{bx, y0, bx + bw, y0 + height}, kind, px, optical_center);
+        return;
+    }
+    const i32 mid = (n - pen) / 2;
+    p.fill(Rect{x, y + mid, x + n, y + mid + pen}, px);
+    if (kind == 1) p.fill(Rect{x + mid, y, x + mid + pen, y + n}, px);
+}
+
+// The buttons at the end of the caption, y0 being its top and x1 its right end: red closes, green maximizes and yellow
+// minimizes. They stay at the right, where programs that draw their own title bar leave room for them. Returns where they begin.
+static i32 caption_buttons(Painter& p, Window* w, i32 x1, i32 y0, i32 height, u32 under) {
+    const u32 style = w->style();
+    if (!(style & WS_SYSMENU)) return x1;
+    const i32 bw = caption_button_width(w), size = dp(14);
+    const u32 off = w->dark ? 0x4A4A4A : 0xD0D0D2;
+    i32 bx = x1;
+    auto button = [&](u32 hit, int kind, u32 px, u32 sign, bool can) {
+        bx -= bw;
+        const Rect b{bx, y0, bx + bw, y0 + height};
+        const bool pressed = w->pressed == hit;
+        // As on a Mac, a window in the back has grey ones.
+        if (!can || (!w->nc_active && !pressed)) px = off;
+        if (pressed) px = between(px, 0, .25f);
+        disc(p, b, size, px, under);
+        if (can && (w->nc_active || pressed)) caption_glyph(p, b, size, kind, sign);
     };
-    button(20, 0, ink);
+    button(20, 0, 0xFF5F57, 0x7D1A14, true);
     if (style & (WS_MAXIMIZEBOX | WS_MINIMIZEBOX)) {
-        button(9, (style & (WS_MAXIMIZE | WS_MINIMIZE)) ? 2 : 1, (style & WS_MAXIMIZEBOX) ? ink : faint);
-        button(8, 3, (style & WS_MINIMIZEBOX) ? ink : faint);
+        button(9, (style & (WS_MAXIMIZE | WS_MINIMIZE)) ? 2 : 1, 0x28C840, 0x0B5A18, style & WS_MAXIMIZEBOX);
+        button(8, 3, 0xFEBC2E, 0x7A4E00, style & WS_MINIMIZEBOX);
     }
     return bx;
 }
@@ -210,7 +246,7 @@ void draw_glass(Painter& p, Window* w) {
     p.fill(Rect{r.right - 1, r.top, r.right, r.bottom}, line);
     p.fill(Rect{r.left, r.bottom - 1, r.right, r.bottom}, line);
     if (mirrored(w)) p.mirror(r);
-    if ((w->style() & WS_CAPTION) == WS_CAPTION) caption_buttons(p, w, r.right - dp(8), r.top + dp(8), dp(22));
+    if ((w->style() & WS_CAPTION) == WS_CAPTION) caption_buttons(p, w, r.right - dp(8), r.top + dp(8), dp(22), w->dark ? 0x202020 : 0xFFFFFF);
     p.flip = false;
 }
 
@@ -277,11 +313,11 @@ void draw_frame(Window* w) {
     if ((style & WS_CAPTION) == WS_CAPTION) {
         // Include the top sizing margin in the visible title bar. The menu
         // and client still start at their original positions.
-        const bool floating = top && !(style & (WS_MINIMIZE | WS_MAXIMIZE)) && !w->view_w && !w->layered && !w->has_shape;
+        const bool floating = floats(w);
         const i32 cap_top = floating ? r.top + 1 : y0;
         Rect cap{x0, cap_top, x1, (style & WS_MINIMIZE) ? y1 : y0 + dp(23)};
         bool small = (ex & WS_EX_TOOLWINDOW) != 0;
-        p.fill(cap, w->dark ? (active ? 0x202020 : 0x2B2B2B) : floating ? (active ? 0xF3F4F6 : 0xF7F7F7) : 0xFFFFFF);
+        p.fill(cap, caption_face(w));
         const i32 content_y = y0 - (y0 - cap_top + 1) / 2;
         i32 bx = x1, tx = x0 + dp(8);
         u32 ink = !active ? 0x808080 : w->dark ? 0xFFFFFF : 0x000000;
@@ -296,7 +332,7 @@ void draw_frame(Window* w) {
                 }
                 tx = x0 + dp(floating ? 30 : 28);
             }
-            bx = caption_buttons(p, w, x1, cap_top, floating ? cap.height() : dp(22), floating);
+            bx = caption_buttons(p, w, x1, cap_top, floating ? cap.height() : dp(22), caption_face(w));
         }
         // Segoe UI is drawn from its ascent. Its visible ink sits about one DIP
         // below centre; shift the text, not the caption or its hit targets.

@@ -2,7 +2,6 @@
 #
 #   checks   nothing of Windows in the repository, translations are complete, the scripts parse; what else has to run
 #   apk      builds everything there is, up to the APK, which can be downloaded from the run and tried
-#   site     builds the website, where it or the docs change
 #   windows  installs Windows as the app does, from Microsoft's server, and runs the guest tests (tests/guest) on it, on
 #            an ARM64 computer with Linux (scripts/test_local.sh). Windows is gone with the computer when the run ends:
 #            it is never kept, neither as an artifact nor in a cache.
@@ -27,7 +26,6 @@ jobs:
     timeout-minutes: 5
     outputs:
       windows: ${{ steps.plan.outputs.windows }}
-      site: ${{ steps.plan.outputs.site }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,16 +37,14 @@ jobs:
       - name: What has to run
         id: plan
         run: |
-          windows=true site=true
+          windows=true
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             files=$(git diff --name-only HEAD^1 HEAD)
             echo "$files"
             grep -qE '^(kernel|setup|shell|driver|tests|scripts|\.github/workflows)/|/WindowsImage\.java$' <<< "$files" || windows=false
-            grep -qE '^(site|docs|\.github/workflows)/' <<< "$files" || site=false
           fi
           echo "windows=$windows" >> "$GITHUB_OUTPUT"
-          echo "site=$site" >> "$GITHUB_OUTPUT"
-          echo "windows: $windows, site: $site"
+          echo "windows: $windows"
 
   apk:
     if: ${{ !github.event.repository.private }}
@@ -77,8 +73,8 @@ jobs:
         run: ./scripts/build_apk.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: PocketNT-debug
-          path: build-apk/PocketNT.apk
+          name: LocalRun-Pocket-debug
+          path: build-apk/LocalRun-Pocket.apk
       - uses: actions/upload-artifact@v4
         with:
           name: kernel
@@ -86,25 +82,6 @@ jobs:
             build/android/pocketnt
             build/android/pntsetup
           retention-days: 3
-
-  site:
-    needs: checks
-    if: ${{ needs.checks.outputs.site == 'true' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: site
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: site/package-lock.json
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run build
 
   windows:
     needs: [checks, apk]

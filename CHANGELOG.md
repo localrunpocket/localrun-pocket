@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.9.5
+
+The first public version of LocalRun Pocket. It is made from PocketNT 0.3.1, with these changes:
+
+- **Glass**: title bars, the taskbar and panels let a blurred wallpaper through. The wallpaper is Windows' own.
+- **The taskbar** floats, with Start and the programs in the middle, and the battery beside the clock.
+- **Round caption buttons** in yellow, green and red.
+- **Windows' own pointers**, and arrows on a window's frame that show how it is sized.
+- **Less memory** for the desktop: about 490 to 560 MB with nothing open, on our phone.
+- **A connection without working IPv6** no longer costs half a minute: IPv4 follows after three seconds.
+- **LibreOffice** is in *Get programs*.
+- **Edge no longer keeps the mouse** after its window was sized.
+- **File Explorer opens from Start.**
+- **Other apps on the phone cannot speak to the pipes of Windows' programs**, and Android does not back Windows up to the cloud.
+
+---
+
+# PocketNT's changelog
+
+What follows is that of [PocketNT](https://github.com/everettjf/PocketNT), up to the version that LocalRun Pocket was made from (commit 6dc827b, shortly after 0.3.1).
+
 ## 0.3.2
 
 - **Names in every alphabet.** `żółć.txt` and `ŻÓŁĆ.txt` are the same file, as on Windows. The same goes for the registry and other names. By VdanielVPL, [#567](https://github.com/everettjf/PocketNT/pull/567), and faster by BaranBey1331, [#560](https://github.com/everettjf/PocketNT/pull/560).

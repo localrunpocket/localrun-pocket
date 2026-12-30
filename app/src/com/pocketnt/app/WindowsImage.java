@@ -31,7 +31,7 @@ import java.util.Locale;
  */
 final class WindowsImage {
     static final String VERSION = "26H2", EDITION = "Professional";
-    static final String FOLDER = Environment.DIRECTORY_DOWNLOADS + "/PocketNT";
+    static final String FOLDER = Environment.DIRECTORY_DOWNLOADS + "/LocalRun";
     private static final String SERVER = "http://dl.delivery.mp.microsoft.com/filestreamingservice/files/",
             BUILD_26H2 = "26300.10251.261209-2346.26h2_ge_release_svc_refresh_CLIENTCONSUMER_RET_A64FRE_";
 

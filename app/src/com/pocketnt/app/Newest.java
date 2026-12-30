@@ -19,6 +19,7 @@ final class Newest {
         {"7zip", "Main", "7zip", "https://github.com/ip7z/7zip/releases/download/"},
         {"vlc", "Extras", "vlc", "https://download.videolan.org/"},
         {"notepadpp", "Extras", "notepadplusplus", "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/"},
+        {"libreoffice", "Extras", "libreoffice", "https://download.documentfoundation.org/"},
         {"everything", "Extras", "everything", "https://www.voidtools.com/"},
     };
 
@@ -38,6 +39,15 @@ final class Newest {
 
     /** Downloads a program, the newest if that is known. Not for the main thread. */
     static void get(Context ctx, String id, String known, String knownSha256, File to, Download.Progress progress) throws IOException {
+        if (id.equals("libreoffice")) {  // the version that was tried comes first; its maker takes it away some day
+            boolean[] cancelled = {false};
+            try {
+                Download.get(ctx, known, knownSha256, to, (done, all) -> !(cancelled[0] = !progress.at(done, all)));
+                return;
+            } catch (IOException e) {
+                if (cancelled[0]) throw e;
+            }
+        }
         String[] newest = find(id, known);
         if (newest != null && !newest[0].equals(known)) {
             boolean[] cancelled = {false};
@@ -70,7 +80,7 @@ final class Newest {
     /** Only a file of the maker, of the kind that get.cmd can install. */
     static String[] read(String json, String maker, String kind) throws JSONException {
         JSONObject file = new JSONObject(json).getJSONObject("architecture").getJSONObject("arm64");
-        String address = file.getString("url"), sha256 = file.getString("hash");
+        String address = file.getString("url").split("#")[0], sha256 = file.getString("hash");
         boolean good = address.startsWith(maker) && !address.contains("..") && address.endsWith(kind) && sha256.matches("[0-9a-f]{64}");
         return good ? new String[] {address, sha256} : null;
     }

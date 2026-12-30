@@ -80,6 +80,23 @@ final class Older {
         return c == null ? Insets.NONE : Insets.of(c.getSafeInsetLeft(), c.getSafeInsetTop(), c.getSafeInsetRight(), c.getSafeInsetBottom());
     }
 
+    /** The phone's memory in bytes, as Android counts it: a little less than what it is sold with. */
+    static long memory(Context c) {
+        android.app.ActivityManager.MemoryInfo m = new android.app.ActivityManager.MemoryInfo();
+        c.getSystemService(android.app.ActivityManager.class).getMemoryInfo(m);
+        return m.totalMem;
+    }
+
+    /** How sharp Windows' picture is until the user chooses: phones of 6 GB and less get a smaller one, which takes about half the memory. */
+    static int usualResolution(Context c) {
+        return memory(c) < 6_500_000_000L ? 75 : 100;
+    }
+
+    /** The height of the title bar that Android draws over a window on a desktop, 0 without one. */
+    static int caption(WindowInsets in) {
+        return TEN ? 0 : in.getInsets(WindowInsets.Type.captionBar()).top;
+    }
+
     /** The height of the keyboard, 0 without one. */
     static int keyboard(WindowInsets in) {
         if (!TEN) return in.getInsets(WindowInsets.Type.ime()).bottom;

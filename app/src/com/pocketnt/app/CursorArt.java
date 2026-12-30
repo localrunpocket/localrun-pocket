@@ -8,7 +8,7 @@ import android.graphics.RectF;
 /**
  * Draws the pointer of the virtual mouse itself, in a square of 24 by 24 units, from the shapes
  * Windows names with IDC_ numbers. Each shape has a hot spot, the point that sits on the pointer.
- * The shapes are our own: a dark pointer or a white one with a dark edge, whichever stands out.
+ * Windows' own pointers are taken where they are; these shapes are for the others, white with a thin dark edge as Windows has them.
  */
 final class CursorArt {
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -20,7 +20,10 @@ final class CursorArt {
     private static final int ARROW = 0, TEXT = 1, CROSS = 2, RESIZE = 3, MOVE = 4, NO = 5, HAND = 6;
     private static final int DARK = 0xFF111114, WHITE = 0xFFFFFFFF, RED = 0xFFF87171;
 
-    CursorArt() {
+    private final android.content.Context ctx;
+
+    CursorArt(android.content.Context ctx) {
+        this.ctx = ctx;
         fill.setStyle(Paint.Style.FILL);
         line.setStyle(Paint.Style.STROKE);
         line.setStrokeJoin(Paint.Join.ROUND);
@@ -34,6 +37,7 @@ final class CursorArt {
      * pixels, and `press` shrinks the pointer a little while a button is down.
      */
     void draw(Canvas c, int shape, float x, float y, float size, float press) {
+        if (shape != 0 && WindowsCursors.draw(ctx, c, shape, x, y, size * 1.25f)) return;  // which does not shrink with a click
         int kind;
         float hx, hy;
         int rotate = 0;
@@ -88,9 +92,9 @@ final class CursorArt {
         path.lineTo(11.6f, 14.1f);
         path.lineTo(17.6f, 14.1f);
         path.close();
-        fill.setColor(DARK);
-        line.setColor(WHITE);
-        line.setStrokeWidth(1.65f);
+        fill.setColor(WHITE);
+        line.setColor(DARK);
+        line.setStrokeWidth(1f);
         c.drawPath(path, fill);
         c.drawPath(path, line);
     }
@@ -98,10 +102,10 @@ final class CursorArt {
     /** Lines in white with a dark core, which stand out on anything. */
     private void outlined(Canvas c) {
         line.setColor(WHITE);
-        line.setStrokeWidth(3.4f);
+        line.setStrokeWidth(2f);
         c.drawPath(path, line);
         line.setColor(DARK);
-        line.setStrokeWidth(1.5f);
+        line.setStrokeWidth(1.1f);
         c.drawPath(path, line);
     }
 
@@ -138,7 +142,7 @@ final class CursorArt {
         path.lineTo(7f, 13.1f);
         path.lineTo(7f, 16f);
         path.close();
-        darkFill(c, 1.4f);
+        edged(c, 1f);
     }
 
     private void move(Canvas c) {
@@ -168,12 +172,12 @@ final class CursorArt {
         path.lineTo(11.1f, 5.8f);
         path.lineTo(8.8f, 5.8f);
         path.close();
-        darkFill(c, 1.25f);
+        edged(c, 1f);
     }
 
-    private void darkFill(Canvas c, float width) {
-        fill.setColor(DARK);
-        line.setColor(WHITE);
+    private void edged(Canvas c, float width) {
+        fill.setColor(WHITE);
+        line.setColor(DARK);
         line.setStrokeWidth(width);
         c.drawPath(path, fill);
         c.drawPath(path, line);

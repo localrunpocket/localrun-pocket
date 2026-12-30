@@ -1,5 +1,7 @@
 # Windows user-mode boot
 
+> From [PocketNT](https://github.com/everettjf/PocketNT), which LocalRun Pocket is based on; the parts it describes are PocketNT's.
+
 The [current boot path](architecture.md) hands control to the Windows loader in
 `LdrInitializeThunk`. It starts Microsoft's SCM on demand. One PocketNT host
 shares its kernel state between Windows session 0 (services) and session 1

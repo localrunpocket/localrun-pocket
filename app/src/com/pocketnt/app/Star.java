@@ -11,7 +11,7 @@ import android.widget.Toast;
  * once the user has given one. Nothing of it comes by itself, except the question after the way to GitHub.
  */
 final class Star {
-    private static final String PAGE = "https://github.com/everettjf/PocketNT";
+    private static final String PAGE = "https://github.com/localrunpocket/localrun-pocket";
     private static final int STARTS = 3;  // who sees the card has had the desktop this often
 
     private static boolean went;  // to GitHub, and is not back yet
@@ -32,11 +32,11 @@ final class Star {
     }
 
     static boolean asLine(Context ctx) {
-        return !given(ctx) && prefs(ctx).getBoolean("star card closed", false);
+        return false;  // it would ask for PocketNT, which this is only based on
     }
 
     static boolean asCard(Context ctx) {
-        return !given(ctx) && !asLine(ctx) && prefs(ctx).getInt("desktops seen", 0) >= STARTS;
+        return false;
     }
 
     static void closeCard(Context ctx) {

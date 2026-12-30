@@ -1,5 +1,7 @@
 # Hardware reporting
 
+> From [PocketNT](https://github.com/everettjf/PocketNT), which LocalRun Pocket is based on; the parts it describes are PocketNT's.
+
 PocketNT reads the Android host's hardware at run time and gives it to Windows programs through the interfaces
 they already use. Nothing is fixed to one phone model.
 

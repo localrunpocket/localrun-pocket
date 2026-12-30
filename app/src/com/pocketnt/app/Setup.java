@@ -237,6 +237,7 @@ final class Setup {
                     start(new Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS), null)), report);
             else row(card, report);
         }
+        if (Older.memory(activity) < 5_000_000_000L) card().addView(text(string(R.string.get_little_memory, gb(Older.memory(activity))), 15, R.color.warning));
         Uri here = image.here(activity);
         long part = here != null ? 0 : image.part(activity);
         if (here != null) {

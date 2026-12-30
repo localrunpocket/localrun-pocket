@@ -1,11 +1,14 @@
 # Programs that work
 
+> This list was made by PocketNT's authors and users, with PocketNT on their phones. LocalRun Pocket is based on it, and we have tried only the
+> programs in [the table of the README](../README.md#tried-on-our-phone) ourselves.
+
 What was tried with PocketNT, and how each program gets there. Nearly every program in the tables has a smoke test that runs on
 a Pixel 10 Pro ([scripts/test_apps.sh](../scripts/test_apps.sh)): one with windows has to show them (*its window opens*) and stay without a
 fault, one for the console has to do some work of its kind and print the right thing. That is a beginning, and no promise that
-everything in a program works. [Tell us](https://github.com/everettjf/PocketNT/issues/new/choose) of what you tried, whether it works or not.
+everything in a program works. [Tell us](https://github.com/localrunpocket/localrun-pocket/issues/new/choose) of what you tried, whether it works or not.
 
-Last tested with PocketNT 0.2.6 and Windows 11 26H2, and those that need a newer version with that. The website has [the same list to search](https://pocketnt.com/software), made from the tables below.
+Last tested with PocketNT 0.2.6 and Windows 11 26H2, and those that need a newer version with that.
 
 ## With one tap
 
@@ -180,7 +183,7 @@ We have not tried these ourselves: people who use PocketNT told us of them, on G
 | [Telegram Desktop](https://desktop.telegram.org/) | ARM64, x64, x86 | installs and starts, up to the login, by the author of the fix ([#306](https://github.com/everettjf/PocketNT/pull/306)) |
 | [AB Download Manager](https://abdownloadmanager.com/) | not said | downloads files |
 
-More programs and games are next. [Tell us](https://github.com/everettjf/PocketNT/issues/new/choose) of those you tried.
+More programs and games are next. [Tell us](https://github.com/localrunpocket/localrun-pocket/issues/new/choose) of those you tried.
 
 ## What to know
 

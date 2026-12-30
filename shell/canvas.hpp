@@ -28,6 +28,8 @@ public:
     void text(const wchar_t *text, RECT r, COLORREF color, HFONT font, UINT format = 0);
     void icon(HICON icon, int x, int y, int size);
     void picture(const Canvas &from, int x, int y);
+    // LocalRun's mark, a P with a play triangle in it, size pixels high around a middle.
+    void mark(int x, int y, int size, COLORREF letter, COLORREF play);
     // A character of Windows' symbol font, in the middle of r.
     void symbol(wchar_t c, RECT r, COLORREF color, int size);
     // Makes the picture a floating panel: round corners, a thin border, and nothing around it.

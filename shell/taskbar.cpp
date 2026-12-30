@@ -1,5 +1,5 @@
-// The taskbar: Start, the task switcher, the app's menu, a button for each window, the notification area, and the
-// clock. It also has the shell's keys.
+// The taskbar: Start, the task switcher, the app's menu and a button for each window in the middle; the notification area,
+// the battery and the clock at the right. It also has the shell's keys.
 #include "taskbar.hpp"
 #include "files.hpp"
 #include "programs.hpp"
@@ -40,7 +40,7 @@ static HANDLE g_ready;
 static UINT g_shell_hook;
 static int g_edge;  // left free at both sides
 
-// What is where, from the left; the last ones from the right.
+// What is where.
 enum class Part { None, Start, Tasks, Menu, Window, Tray, Clock, Desktop };
 struct Place {
     Part part = Part::None;
@@ -55,32 +55,46 @@ static RECT bar() {
     return r;
 }
 
+// The bar floats and its ends are round: what is on it keeps off them.
+static int pad() { return px(12); }
+
+// How full the phone's battery is; below 0 if nobody knows.
+static int g_battery = -1;
+
+static void look_at_battery() {
+    SYSTEM_POWER_STATUS now;
+    g_battery = GetSystemPowerStatus(&now) && now.BatteryLifePercent <= 100 ? now.BatteryLifePercent : -1;
+}
+
+// Start and the programs are in the middle of the bar, or next to it where the right end needs the room.
 static RECT rect_of(Place p) {
     RECT all = bar();
-    int button = px(46), end = px(10), clock = px(88), icon = px(30), tray = tray::count() * icon;
-    all.right -= g_edge;
-    int right = all.right - end - clock - tray - px(4);
+    all.right -= pad();
+    const int button = px(46), end = px(10), clock = px(82), power = g_battery < 0 ? 0 : px(44), icon = px(30), tray = tray::count() * icon;
+    const int right = all.right - end - clock - power - tray - px(4), n = static_cast<int>(g_buttons.size());
+    const int each = n ? std::clamp<int>((right - pad() - 3 * button) / n, 1, button) : button, group = 3 * button + n * each;
+    const int left = std::max<int>(pad(), std::min<int>((bar().right - group) / 2, right - group));
+    auto fixed = [&](int i) { return RECT{left + i * button, 0, left + (i + 1) * button, all.bottom}; };
     switch (p.part) {
-        case Part::Start: return {g_edge, 0, g_edge + button, all.bottom};
-        case Part::Tasks: return {g_edge + button, 0, g_edge + 2 * button, all.bottom};
-        case Part::Menu: return {g_edge + 2 * button, 0, g_edge + 3 * button, all.bottom};
+        case Part::Start: return fixed(0);
+        case Part::Tasks: return fixed(1);
+        case Part::Menu: return fixed(2);
         case Part::Desktop: return {all.right - end, 0, all.right, all.bottom};
-        case Part::Clock: return {all.right - end - clock, 0, all.right - end, all.bottom};
+        case Part::Clock: return {all.right - end - clock - power, 0, all.right - end, all.bottom};
         case Part::Tray: {
-            int x = all.right - end - clock - tray + p.index * icon;
+            int x = all.right - end - clock - power - tray + p.index * icon;
             return {x, 0, x + icon, all.bottom};
         }
         case Part::Window: {
-            int n = static_cast<int>(g_buttons.size()), left = g_edge + 3 * button + px(4), room = right - left;
-            int each = std::min(px(172), n ? room / n : room);
-            return {left + p.index * each, 0, left + (p.index + 1) * each, all.bottom};
+            const int x = left + 3 * button + p.index * each;
+            return {x, 0, x + each, all.bottom};
         }
         default: return {};
     }
 }
 
 static Place place_at(int x) {
-    x = std::clamp<int>(x, g_edge, std::max<int>(g_edge, bar().right - g_edge - 1));  // the very corners count too
+    x = std::clamp<int>(x, pad(), std::max<int>(pad(), bar().right - pad() - 1));  // the very corners count too
     auto in = [&](Place p) {
         RECT r = rect_of(p);
         return x >= r.left && x < r.right;
@@ -203,12 +217,13 @@ static void tell_reach() {
     if (at != told && ui::to_android(L"taskbar", std::to_wstring(at).c_str())) told = at;
 }
 
-HICON icon_of(HWND w) {
+HICON icon_of(HWND w, bool large) {
     DWORD_PTR icon = 0;
-    static const WPARAM kinds[] = {ICON_SMALL2, ICON_SMALL, ICON_BIG};
-    for (WPARAM kind : kinds)
+    static const WPARAM small_first[] = {ICON_SMALL2, ICON_SMALL, ICON_BIG}, large_first[] = {ICON_BIG, ICON_SMALL2, ICON_SMALL};
+    for (WPARAM kind : large ? large_first : small_first)
         if (SendMessageTimeoutW(w, WM_GETICON, kind, 0, SMTO_ABORTIFHUNG, 50, &icon) && icon)
             return reinterpret_cast<HICON>(icon);
+    if (ULONG_PTR c = large ? GetClassLongPtrW(w, GCLP_HICON) : 0) return reinterpret_cast<HICON>(c);
     if (ULONG_PTR c = GetClassLongPtrW(w, GCLP_HICONSM)) return reinterpret_cast<HICON>(c);
     if (ULONG_PTR c = GetClassLongPtrW(w, GCLP_HICON)) return reinterpret_cast<HICON>(c);
     return LoadIconW(nullptr, IDI_APPLICATION);
@@ -230,9 +245,12 @@ static void look_again() {
     std::wstring now = text;
     GetDateFormatEx(LOCALE_NAME_USER_DEFAULT, DATE_SHORTDATE, nullptr, nullptr, text, 128, nullptr);
     now += text;
+    look_at_battery();
+    wsprintfW(text, L" %d", g_battery);
+    now += text;
     if (count++ % 5 == 0) {  // asks the programs
         icons.clear();
-        for (const Button &b : g_buttons) icons.push_back(icon_of(b.window));
+        for (const Button &b : g_buttons) icons.push_back(icon_of(b.window, true));
     }
     for (const Button &b : g_buttons) {
         title_of(b.window, text);
@@ -257,20 +275,14 @@ static void draw(HDC to) {
     if (all.right <= 0) return;
     Canvas c(all.right, all.bottom);
     c.fill(all, ui::kBar);
-    c.fill({0, 0, all.right, 1}, ui::kBorder);
     auto back = [&](const RECT &r, COLORREF color) {
-        c.round({r.left + px(2), r.top + px(3), r.right - px(2), r.bottom - px(3)}, px(4), color);
+        c.round({r.left + px(2), r.top + px(4), r.right - px(2), r.bottom - px(4)}, px(12), color);
     };
     if (g_hover.part != Part::None && g_hover.part != Part::Desktop && g_hover.part != Part::Window) back(rect_of(g_hover), ui::kHover);
 
     RECT start = rect_of({Part::Start});
     if (start::shown()) back(start, ui::kActive);
-    int pane = px(9), gap = px(1), cx = (start.left + start.right) / 2, cy = all.bottom / 2;
-    for (int row = 0; row < 2; row++)
-        for (int col = 0; col < 2; col++) {
-            int x = col ? cx + gap : cx - gap - pane, y = row ? cy + gap : cy - gap - pane;
-            c.round({x, y, x + pane, y + pane}, px(1), ui::kAccent);
-        }
+    c.mark((start.left + start.right) / 2, all.bottom / 2, px(24), ui::kText, RGB(232, 67, 47));
     c.symbol(0xE7C4, rect_of({Part::Tasks}), ui::kText, 16);
     c.symbol(0xE700, rect_of({Part::Menu}), ui::kText, 16);
 
@@ -279,13 +291,10 @@ static void draw(HDC to) {
         RECT r = rect_of({Part::Window, i});
         bool active = b.window == g_active && !IsIconic(b.window), hover = g_hover == Place{Part::Window, i};
         if (active || hover || b.alert) back(r, b.alert ? ui::kAlert : active ? ui::kActive : ui::kHover);
-        int side = px(16), x = r.left + px(10);
-        c.icon(icon_of(b.window), x, (r.bottom - side) / 2, side);
-        wchar_t title[128];
-        title_of(b.window, title);
-        c.text(title, {x + side + px(8), r.top, r.right - px(8), r.bottom - px(1)}, ui::kText, ui::font(12));
-        int len = active ? px(18) : px(6), mid = (r.left + r.right) / 2;
-        c.round({mid - len / 2, r.bottom - px(6), mid + len / 2, r.bottom - px(3)}, px(1), active ? ui::kAccent : ui::kFaint);
+        const int side = std::min<int>(px(24), r.right - r.left);
+        c.icon(icon_of(b.window, true), (r.left + r.right - side) / 2, (r.bottom - side) / 2 - px(1), side);
+        int len = active ? px(16) : px(6), mid = (r.left + r.right) / 2;
+        c.round({mid - len / 2, r.bottom - px(7), mid + len / 2, r.bottom - px(4)}, px(1), active ? ui::kAccent : ui::kFaint);
     }
 
     for (int i = 0; i < tray::count(); i++) {
@@ -294,10 +303,15 @@ static void draw(HDC to) {
         c.icon(tray::icon(i), (r.left + r.right - side) / 2, (r.bottom - side) / 2, side);
     }
 
-    wchar_t time[40], date[40];
+    wchar_t time[40], date[40], text[16];
     GetTimeFormatEx(LOCALE_NAME_USER_DEFAULT, TIME_NOSECONDS, nullptr, nullptr, time, 40);
     GetDateFormatEx(LOCALE_NAME_USER_DEFAULT, DATE_SHORTDATE, nullptr, nullptr, date, 40, nullptr);
     RECT clock = rect_of({Part::Clock});
+    if (g_battery >= 0) {
+        wsprintfW(text, L"%d%%", g_battery);
+        c.text(text, {clock.left, 0, clock.left + px(44), all.bottom}, ui::kText, ui::font(12), DT_CENTER);
+        clock.left += px(44);
+    }
     c.text(time, {clock.left, px(4), clock.right - px(10), all.bottom / 2}, ui::kText, ui::font(12), DT_RIGHT);
     c.text(date, {clock.left, all.bottom / 2, clock.right - px(10), all.bottom - px(4)}, ui::kText, ui::font(12), DT_RIGHT);
     if (tray::unread()) c.round({clock.right - px(8), px(8), clock.right - px(2), px(14)}, px(3), ui::kAccent);
@@ -347,13 +361,13 @@ static void hide_tip() { ShowWindow(g_tip, SW_HIDE); }
 
 // ---- windows ------------------------------------------------------------------------------------
 
-// Along the bottom of the screen; maximized windows stay above it, and off the round corners.
+// Floats at the bottom of the screen; maximized windows stay above it, and off the round corners.
 static void place() {
-    int w = GetSystemMetrics(SM_CXSCREEN), h = GetSystemMetrics(SM_CYSCREEN), tall = px(44);
-    RECT work{g_edge, 0, w - g_edge, h - tall};
+    int w = GetSystemMetrics(SM_CXSCREEN), h = GetSystemMetrics(SM_CYSCREEN), tall = px(42), below = px(6), side = std::max(g_edge, px(8));
+    RECT work{g_edge, 0, w - g_edge, h - tall - below - px(4)};
     const bool theirs = !g_hiders.empty();  // the work area is, too
     if (!theirs) SystemParametersInfoW(SPI_SETWORKAREA, 0, &work, SPIF_SENDCHANGE);
-    SetWindowPos(g_window, HWND_TOPMOST, 0, h - tall, w, tall, SWP_NOACTIVATE | (theirs || g_away ? 0 : SWP_SHOWWINDOW));
+    SetWindowPos(g_window, HWND_TOPMOST, side, h - tall - below, w - 2 * side, tall, SWP_NOACTIVATE | (theirs || g_away ? 0 : SWP_SHOWWINDOW));
 }
 
 void set_edge(int edge) { g_edge = edge; }

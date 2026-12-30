@@ -345,6 +345,8 @@ Rect& work_area();  // of the screen: what the taskbar leaves
 // What the picture of a maximized window has beside it (0: at the left, 1: at the right), where the work area stays clear of
 // the screen's round corners: the desktop is not to be seen there. Empty for other windows.
 Rect beside_maximized(Window* w, int side);
+i32 caption_button_width(const Window* w);
+u32 caption_face(const Window* w);  // the title bar's colour, as draw_frame paints it
 Rect button_rect(Window* w, u32 hit);           // a caption button by its hit test code; empty if there is none
 void track_button(Call& c, Window* w, u32 hit);     // follows a press on one until the mouse comes up
 bool fit_screen(Window* w, Rect& r);  // whether r, for a window that can be sized, had to be made to fit
@@ -374,6 +376,7 @@ std::shared_ptr<Dc> dc_get(u64 hdc);
 // Draws an icon at a surface position. False if the handle has no picture.
 bool draw_icon(Dc& d, u64 hicon, i32 x, i32 y, i32 cx, i32 cy, u32 flags = 3, bool flip = false);
 u32 cursor_shape(u64 hcursor);  // an IDC_* number, 0 for none, 1 for a program's own
+u64 system_cursor(u32 id);         // the shared one of an IDC_* number
 i32 icon_pixels(u64 hicon, std::vector<u32>& bgra);  // its width and height, 0 if it has none
 
 // ---- menus (menu.cpp) ---------------------------------------------------------------------
@@ -571,6 +574,7 @@ struct Display {
     std::atomic<u32> theme{0};     // the visual style: 1 wanted, 2 being loaded, 3 done
     std::atomic<u32> ending{0};    // the session: 1 shut down, 2 restart
     std::atomic<u32> battery{0};  // percentage, then present, online, charging, discharging in bits 8..11
+    std::atomic<u32> no_six{0}, six{0};  // until these seconds of the monotonic clock IPv6 is known to lead nowhere, or to work (nt/afd.cpp)
     DisplayRequest requests[32];
     std::atomic<u32> said{0};      // `message` is for the display
     char message[4096];

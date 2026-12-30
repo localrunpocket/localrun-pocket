@@ -19,7 +19,7 @@ import java.util.List;
  * this opens the right page and says what to look for there.
  */
 final class Kept {
-    private static final String MORE = "https://pocketnt.com/docs/use#when-android-ends-windows";
+    private static final String MORE = "https://github.com/localrunpocket/localrun-pocket/blob/main/docs/use.md#when-android-ends-windows";
 
     private Kept() { }
 

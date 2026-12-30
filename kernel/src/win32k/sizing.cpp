@@ -43,10 +43,16 @@ void move_size_loop(Call& c, Window* w, u32 hit, bool keyboard) {
     q.move_size = h;
     send_message(c, w, 0x231 /*WM_ENTERSIZEMOVE*/, 0, 0);
     bool moved = false, cancelled = false;
+    int up = 0;  // how often the button was found up with no message that says so
     while (window(h) && q.capture == h) {
         Msg m;
         if (!next_message(c, q, 0, 0, 0, true, m)) {
-            wait_for_message(q);
+            // The release may go to a loop of the program's own, as with Edge, which runs one while it is given its new size.
+            // Without this the window would hold the mouse and the keys until Esc.
+            if (keyboard) wait_for_message(q);
+            else if (mouse_keys() & 1) up = 0, wait_for_message(q, 200);
+            else if (++up > 2) break;
+            else wait_for_message(q, 30);
             continue;
         }
         bool done = false;

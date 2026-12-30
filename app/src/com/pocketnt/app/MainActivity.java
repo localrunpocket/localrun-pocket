@@ -52,6 +52,12 @@ public final class MainActivity extends PanelActivity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        // LocalRun is made for light glass: that is what it starts with, until another theme is chosen.
+        android.content.SharedPreferences prefs = getSharedPreferences("app", MODE_PRIVATE);
+        if (!prefs.contains(PREF_THEME)) {
+            prefs.edit().putInt(PREF_THEME, UiModeManager.MODE_NIGHT_NO).apply();
+            Older.theme(this, UiModeManager.MODE_NIGHT_NO);
+        }
         turn();
         boolean fresh = state == null && !session.running();
         session.attach(this);

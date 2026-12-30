@@ -234,7 +234,7 @@ static void paint_frame() {
     c.symbol(0xE77B, {foot.left, s.cy - px(42), foot.left + px(28), s.cy - px(14)}, ui::kText, 14);
     c.text(user, {foot.left + px(38), foot.top, foot.right, foot.bottom}, ui::kText, ui::font(12));
     c.symbol(0xE7E8, power_button(), ui::kText, 16);
-    c.panel(px(8), ui::kBorder);
+    c.panel(px(20), ui::kBorder);
     const int at = std::min<int>(text.left + typed.cx, text.right);
     SetCaretPos(Canvas::from_right ? s.cx - 1 - at : at, box.top + px(9));
     g_frame_old = false;
@@ -245,7 +245,7 @@ static void place() {
     if (!g_shown || !g_frame) return;
     const float left = 1 - std::min<float>(1, static_cast<float>(GetTickCount64() - g_opened) / kSlideTime);
     const RECT work = ui::work_area();
-    g_frame->show(g_window, work.left + px(12), work.bottom - px(12) - g_frame->height + static_cast<int>(left * left * px(24)),
+    g_frame->show(g_window, (work.left + work.right - g_frame->width) / 2, work.bottom - px(12) - g_frame->height + static_cast<int>(left * left * px(24)),
                   255 - static_cast<int>(left * 150));
 }
 

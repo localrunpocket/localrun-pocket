@@ -39,7 +39,7 @@ static i32 frame_size(Window* w) {
 Rect button_rect(Window* w, u32 hit) {
     u32 s = w->style();
     if (!(s & WS_SYSMENU) || (s & WS_CAPTION) != WS_CAPTION) return Rect{};
-    i32 bw = (s & WS_MINIMIZE) || (w->exstyle() & WS_EX_TOOLWINDOW) ? dp(28) : dp(46);
+    const i32 bw = caption_button_width(w);
     i32 f = frame_size(w), x = w->rect().right - f, y = w->rect().top + f;
     i32 n = hit == 20 ? 0 : hit == 9 ? 1 : 2;
     if (n && !(s & (WS_MAXIMIZEBOX | WS_MINIMIZEBOX))) return Rect{};
@@ -231,8 +231,21 @@ u64 def_window_proc(Call& c, Window* w, u32 msg, u64 wp, u64 lp, bool ansi) {
         if (w->child() && w->parent() != desktop() && forward(c, w, msg, wp, lp)) return 1;
         if (w->dead) return 1;
         Window* k = window(wp);
-        if ((lp & 0xFFFF) == 1 && k && k->cls->cursor) input_state().cursor = k->cls->cursor;
-        return 0;
+        const u32 hit = lp & 0xFFFF;
+        if (hit == 1) {
+            if (k && k->cls->cursor) input_state().cursor = k->cls->cursor;
+            return 0;
+        }
+        // On the frame: the arrows that size it, and the plain one on its title bar, scroll bars and menu.
+        u32 id = 32512;
+        if (!(w->style() & WS_MAXIMIZE)) switch (hit) {
+            case 4: case 13: case 17: id = 32642; break;  // HTSIZE, HTTOPLEFT, HTBOTTOMRIGHT
+            case 14: case 16: id = 32643; break;          // HTTOPRIGHT, HTBOTTOMLEFT
+            case 10: case 11: id = 32644; break;          // HTLEFT, HTRIGHT
+            case 12: case 15: id = 32645; break;          // HTTOP, HTBOTTOM
+        }
+        input_state().cursor = system_cursor(id);
+        return id != 32512;
     }
     case 0x7b:  // WM_CONTEXTMENU
         if (w->child()) return forward(c, w, msg, wp, lp);

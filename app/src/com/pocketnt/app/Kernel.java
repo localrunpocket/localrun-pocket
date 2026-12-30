@@ -119,7 +119,7 @@ final class Kernel {
     private void nextLog() {
         for (int i = LOGS - 1; i > 0; i--) if (log(i - 1).isFile() && !log(i - 1).renameTo(log(i))) log(i).delete();
         log().delete();
-        note("PocketNT " + Updates.version(ctx) + (Gpu.unfit() ? ", without the GPU" : ""));
+        note("LocalRun " + Updates.version(ctx) + (Gpu.unfit() ? ", without the GPU" : ""));
     }
 
     /** A line of the app's own in the log. */

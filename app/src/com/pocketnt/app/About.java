@@ -11,7 +11,9 @@ import android.widget.TextView;
 
 /** What this app is, and which version of it. */
 final class About {
-    private static final String SITE = "https://pocketnt.com", SOURCE = "https://github.com/everettjf/PocketNT";
+    private static final String SITE = "https://localrun.io", SOURCE = "https://github.com/localrunpocket/localrun-pocket";
+
+    private static final String BASE = "0.3.1";  // the version of PocketNT that this one was made from
 
     private About() { }
 
@@ -39,7 +41,7 @@ final class About {
         name.setTypeface(name.getTypeface(), Typeface.BOLD);
         name.setTextColor(a.getColor(R.color.ink));
         TextView version = new TextView(b.getContext());
-        version.setText(a.getString(R.string.about_build, version(a), build(a)));
+        version.setText(a.getString(R.string.about_build, version(a), build(a)) + "\nBased on PocketNT " + BASE + ", changed. GPL-3.0, no warranty.");
         version.setTextSize(14);
         version.setTextColor(a.getColor(R.color.faint));
         LinearLayout words = new LinearLayout(b.getContext());

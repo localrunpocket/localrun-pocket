@@ -115,6 +115,21 @@ u32 cursor_shape(u64 h) {
     return ci && ci->res_id >= 32512 && ci->res_id <= 32651 ? ci->res_id : 1;
 }
 
+// Nothing draws it here, so it needs no picture.
+static u64 new_system_cursor(u32 id, const sstring& module) {
+    CurIcon& ci = new_curicon(0, false);
+    ci.module = module;
+    ci.res_id = id;
+    ci.shared = true;
+    return ci.h;
+}
+
+u64 system_cursor(u32 id) {
+    for (auto& [h, ci] : cursors().all)
+        if (ci.shared && !ci.pid && !ci.icon && ci.res_id == id && (ci.module.empty() || ci.module == u"USER32")) return h;
+    return new_system_cursor(id, u"USER32");
+}
+
 i32 icon_pixels(u64 h, std::vector<u32>& out) {
     CurIcon* ci = find(h);
     if (!ci || ci->frame.color.empty() || ci->frame.cx != ci->frame.cy || ci->frame.cx > 256) return 0;
@@ -201,12 +216,7 @@ NTSYS(NtUserFindExistingCursorIcon) {
             (!cx || !ci.frame.cx || ci.frame.cx == cx))
             return h;
     if (!icon && id >= 32512 && id <= 32672 && (mod.empty() || mod == u"USER32")) {
-        // A system cursor: nothing draws it here, so it needs no picture.
-        CurIcon& ci = new_curicon(0, false);
-        ci.module = mod;
-        ci.res_id = id;
-        ci.shared = true;
-        return ci.h;
+        return new_system_cursor(id, mod);
     }
     // IDI_APPLICATION, _ERROR, _QUESTION, _WARNING, _INFORMATION, _WINLOGO, _SHIELD: Windows loads them when
     // the session starts, here they are when the first program asks.

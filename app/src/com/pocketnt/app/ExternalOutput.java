@@ -351,7 +351,7 @@ final class ExternalOutput {
         if (w <= 0 || h <= 0) return;
 
         SharedPreferences prefs = app.getSharedPreferences("app", Context.MODE_PRIVATE);
-        int res = prefs.getInt(PanelActivity.PREF_RES_SCALE, 100);
+        int res = prefs.getInt(PanelActivity.PREF_RES_SCALE, Older.usualResolution(app));
         int outW, outH;
         if (res == 0) {
             outW = Math.max(MIN_W, Math.min(MAX_DIM, prefs.getInt(PanelActivity.PREF_RES_W, 1280)));
@@ -528,7 +528,7 @@ final class ExternalOutput {
         private final Paint paint = new Paint();
         private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF dst = new RectF();
-        private final CursorArt cursorArt = new CursorArt();
+        private final CursorArt cursorArt = new CursorArt(getContext());
         private final Map<Integer, Integer> held = new TreeMap<>();
         private volatile Bitmap shown;
         private boolean smoothWhenZoomed = true;

@@ -47,6 +47,8 @@ final class Programs {
                 34, 350, "4c448ca4995bafc4954a4c929bc7dad756eb0a234afc9d58946ad05b8fe51389", "https://download.videolan.org/pub/videolan/vlc/3.0.24/winarm64/vlc-3.0.24-winarm64.7z"),
         new Program("notepadpp", "Notepad++", R.string.program_text, "notepadpp.zip", "Notepad++/notepad++.exe",
                 8, 60, "de0c5d1f15ccbdeac05421e1c282cb3d7e2da97bac674efa576d8ace04a5f20b", "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.portable.arm64.zip"),
+        new Program("libreoffice", "LibreOffice", R.string.program_office, "libreoffice.msi", "LibreOffice/program/soffice.exe",
+                360, 1500, "2dde2f3564a0df375070395b7bf3a93c65b144100f2892eb112082ac1476cab2", "https://download.documentfoundation.org/libreoffice/stable/26.2.7/win/aarch64/LibreOffice_26.2.7_Win_aarch64.msi"),
         SEVEN_ZIP,
     };
 

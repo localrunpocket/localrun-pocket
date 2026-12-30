@@ -206,6 +206,10 @@ void start(const Program &p) {
     if (same(p.place, kRun)) return ui::run_dialog(nullptr);
     if (same(p.place, kControlPanel)) return ui::open(L"explorer.exe", (std::wstring(L"shell:") + kControlPanel).c_str());
     if (same(stem(p.path), L"Administrative Tools")) return ui::open(L"explorer.exe", L"\"shell:Common Administrative Tools\"");
+    // Without a folder Explorer ends as it opens, and later windows of the session with it; the bar's menu names one too.
+    if (same(p.place, L"::{52205FD8-5DFB-447D-801A-D0B52F2E83E1}") || same(stem(p.path), L"File Explorer") ||
+        same(PathFindFileNameW(p.path.c_str()), L"explorer.exe"))
+        return ui::open(L"explorer.exe", L"C:\\");
     ui::open(p.path.c_str());
 }
 

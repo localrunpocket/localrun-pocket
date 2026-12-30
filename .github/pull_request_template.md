@@ -7,4 +7,4 @@ issue that has them:
 
 - [ ] `scripts/test_device.sh` and `scripts/test_apps.sh` pass. GitHub runs the tests that need no phone by itself; those for the
       GPU, sound and the network need yours
-- [ ] It follows the [clean room](https://github.com/everettjf/PocketNT/blob/main/CONTRIBUTING.md#the-clean-room) rules, and has no files of Windows
+- [ ] It follows the [clean room](https://github.com/localrunpocket/localrun-pocket/blob/main/CONTRIBUTING.md#the-clean-room) rules, and has no files of Windows

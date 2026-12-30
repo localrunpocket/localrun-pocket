@@ -51,7 +51,7 @@ import java.util.regex.Pattern;
  * out.
  */
 final class Report {
-    private static final String NEW_ISSUE = "https://github.com/everettjf/PocketNT/issues/new";
+    private static final String NEW_ISSUE = "https://github.com/localrunpocket/localrun-pocket/issues/new";
     private static final int HEAD = 6000, KEY = 12000, TAIL = 14000;  // of the log; GitHub takes 65536 characters
     private static final int MOST = 3 << 20;  // of a log in the file, from its beginning and from its end; GitHub takes 25 MB
     private static final String FOLDER = WindowsImage.FOLDER;
@@ -79,11 +79,11 @@ final class Report {
         s.addView(t);
         new AlertDialog.Builder(a).setTitle(R.string.report_title).setView(s)
                 .setPositiveButton(R.string.report_github, (d, w) -> save(a, report, (file, name) -> {
-                    a.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("PocketNT", "```\n" + report + "\n```"));
+                    a.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("LocalRun", "```\n" + report + "\n```"));
                     title(a, file == null ? a.getString(R.string.report_copied) : a.getString(R.string.report_attach, FOLDER + "/" + name));
                 }))
                 .setNeutralButton(R.string.report_share, (d, w) -> save(a, report, (file, name) -> {
-                    Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, "PocketNT");
+                    Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, "LocalRun");
                     if (file == null) i.putExtra(Intent.EXTRA_TEXT, report);
                     else i.putExtra(Intent.EXTRA_STREAM, file).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             .setClipData(ClipData.newRawUri(name, file));
@@ -131,7 +131,7 @@ final class Report {
     private static void save(Activity a, String report, Saved then) {
         Context ctx = a.getApplicationContext();
         Kernel kernel = Session.get(a).kernel;
-        String name = "PocketNT-" + Updates.version(ctx) + "-" + Build.MODEL.replaceAll("[^A-Za-z0-9-]+", "-") + "-"
+        String name = "LocalRun-" + Updates.version(ctx) + "-" + Build.MODEL.replaceAll("[^A-Za-z0-9-]+", "-") + "-"
                 + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(new java.util.Date()) + ".txt";
         new Thread(() -> {
             Uri file = null;
@@ -223,7 +223,7 @@ final class Report {
         SharedPreferences prefs = a.getSharedPreferences("app", Context.MODE_PRIVATE);  // no version: PocketNT 0.1.2 or older installed it
         DisplayMetrics m = a.getResources().getDisplayMetrics();
         StringBuilder b = new StringBuilder();
-        line(b, "PocketNT", Updates.version(a) + ", in " + a.getResources().getConfiguration().getLocales().get(0).toLanguageTag());
+        line(b, "LocalRun", Updates.version(a) + ", in " + a.getResources().getConfiguration().getLocales().get(0).toLanguageTag());
         line(b, "Phone", phone() + ", " + chip());
         line(b, "Android", Build.VERSION.RELEASE + " (" + Build.VERSION.SDK_INT + "), patch " + Build.VERSION.SECURITY_PATCH + ", " + Build.DISPLAY);
         line(b, "Linux", System.getProperty("os.version") + ", pages of " + Kernel.pageSize());

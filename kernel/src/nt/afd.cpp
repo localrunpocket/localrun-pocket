@@ -38,6 +38,7 @@
 #include "../vm.hpp"
 #include "alpc.hpp"
 #include "nsi.hpp"
+#include "../win32k/window.hpp"
 
 namespace pn {
 
@@ -666,6 +667,20 @@ NTSTATUS transmit(const Io& io, Buffers b, u32 flags, u64 to, bool may_wait) {
     return s;
 }
 
+// Many a Wi-Fi gives out IPv6 addresses and lets nothing through. Windows tries those first and one after another, for half a minute each.
+// So Linux asks only twice, which takes three seconds, and after that no program tries again for two minutes.
+u32 second() {
+    timespec t{};
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return static_cast<u32>(t.tv_sec);
+}
+bool far_six(const sockaddr_storage& a) {
+    if (a.ss_family != AF_INET6) return false;
+    const u8 first = reinterpret_cast<const sockaddr_in6&>(a).sin6_addr.s6_addr[0];
+    return first >= 0x20 && first < 0x40;  // the addresses of the internet
+}
+bool six_is_dead() { return second() < win32k::display().no_six; }
+
 NTSTATUS connect_to(const Io& io, const std::shared_ptr<Endpoint>& ep, u64 address, Buffers first) {
     sockaddr_storage a;
     socklen_t len;
@@ -684,7 +699,12 @@ NTSTATUS connect_to(const Io& io, const std::shared_ptr<Endpoint>& ep, u64 addre
         if (!begun) {
             begun = true;
             ep->connect_status = 0;
-            if (::connect(ep->fd, reinterpret_cast<sockaddr*>(&a), len) != 0) {
+            const bool six = ep->stream() && far_six(a);
+            const int tries = 1;
+            if (six) setsockopt(ep->fd, IPPROTO_TCP, TCP_SYNCNT, &tries, sizeof tries);
+            if (six && six_is_dead()) {
+                e = ENETUNREACH;
+            } else if (::connect(ep->fd, reinterpret_cast<sockaddr*>(&a), len) != 0) {
                 if (errno == EINPROGRESS) {
                     ep->connecting = true;
                     return false;
@@ -703,8 +723,13 @@ NTSTATUS connect_to(const Io& io, const std::shared_ptr<Endpoint>& ep, u64 addre
         if (e) {
             PN_INFO("[net] connect to %s: %s", address_text(a).c_str(), strerror(e));
             ep->connect_status = s;
+            if (ep->stream() && far_six(a) && (e == ETIMEDOUT || e == EHOSTUNREACH) && !six_is_dead() && second() >= win32k::display().six) {
+                PN_INFO("[net] IPv6 leads nowhere: not tried again for two minutes");
+                win32k::display().no_six = second() + 120;
+            }
             return true;
         }
+        if (ep->stream() && far_six(a)) win32k::display().six = second() + 300;
         ep->connected = ep->bound = true;
         ep->list();
         if (first.total) {  // ConnectEx's data
@@ -804,6 +829,7 @@ const Option* option_of(u32 level, u32 name) {
 // How good an address is to connect to: those with a route first, then by the precedence RFC 6724 gives their prefix.
 int preference(sockaddr_storage a, socklen_t len) {
     int rank = 35;  // IPv4
+    if (far_six(a) && six_is_dead()) return 0;
     if (a.ss_family == AF_INET6) {
         auto& v6 = reinterpret_cast<sockaddr_in6&>(a);
         const u8* b = v6.sin6_addr.s6_addr;

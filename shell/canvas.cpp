@@ -87,6 +87,36 @@ void Canvas::round(RECT r, int radius, COLORREF color, int alpha) {
         }
 }
 
+void Canvas::mark(int cx, int cy, int size, COLORREF letter, COLORREF play) {
+    if (from_right) cx = width - cx;
+    GdiFlush();
+    if (!pixels_ || size <= 0) return;
+    const uint32_t line = pixel(letter), red = pixel(play);
+    // In the units of the app's icon, where the P goes from 17 to 86 and from 8 to 92.
+    const float unit = 84.f / size;
+    auto away = [](float x, float y) { return std::sqrt(x * x + y * y); };
+    auto within = [](float v, float a, float b) { return std::fmin(b, std::fmax(a, v)); };
+    for (int y = cy - size / 2 - 1; y <= cy + size / 2 + 1; y++)
+        for (int x = cx - size / 2 - 1; x <= cx + size / 2 + 1; x++) {
+            if (x < 0 || y < 0 || x >= width || y >= height) continue;
+            const float u = 51.5f + (x + .5f - cx) * unit, v = 50 + (y + .5f - cy) * unit;
+            // The P is one line, 16 wide: up, round the corner, round the bowl and a little back.
+            float d = away(u - 25, v - within(v, 37, 84));
+            if (u < 46 && v < 37) d = std::fmin(d, std::fabs(away(u - 46, v - 37) - 21));
+            d = std::fmin(d, away(u - within(u, 46, 54), v - 16));
+            if (u > 54) d = std::fmin(d, std::fabs(away(u - 54, v - 40) - 24));
+            d = std::fmin(d, away(u - within(u, 51, 54), v - 64)) - 8;
+            // The triangle, the same above and below its middle, with round corners.
+            const float h = std::fabs(v - 40.5f), t = within(((57.5f - u) * 13.5f + h * 7.5f) / 238.5f, 0, 1);
+            float e = std::fmin(away(u - 44, h - within(h, 0, 7.5f)), away(u - 57.5f + 13.5f * t, h - 7.5f * t));
+            if (u > 44 && h * 13.5f < (57.5f - u) * 7.5f) e = -e;
+            auto inside = [&](float d) { return std::fmin(1.f, std::fmax(0.f, .5f - d / unit)); };
+            uint32_t &p = pixels_[y * width + x];
+            if (float k = inside(d)) p = mix(p, line, k);
+            if (float k = inside(e - 3.25f)) p = mix(p, red, k);
+        }
+}
+
 void Canvas::text(const wchar_t *text, RECT r, COLORREF color, HFONT font, UINT format) {
     SelectObject(dc, font);
     SetTextColor(dc, color);

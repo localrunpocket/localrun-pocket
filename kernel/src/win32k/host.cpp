@@ -23,6 +23,7 @@
 // written to the BMP file POCKETNT_SCREEN when it has changed.
 #include "host.hpp"
 
+#include "backdrop.hpp"
 #include "blend.hpp"
 
 #include <errno.h>
@@ -218,6 +219,74 @@ u32 mix(u32 s, u32 d, u32 a) {
     return two(s & 0xFF00FF, d & 0xFF00FF) | two(s >> 8 & 0xFF, d >> 8 & 0xFF) << 8;
 }
 
+// ---- glass --------------------------------------------------------------------------------
+
+Backdrop g_backdrop;
+constexpr u32 kCaptionTint = 160, kBarTint = 155, kPanelTint = 185;  // of 255: panels have more to read on them
+constexpr int kCorner = 16;  // of a floating window
+
+bool glass_here() { return !g_to.view && g_backdrop.fits(g_to.w, g_to.h); }
+
+// Turns the plain face of what is in the frame at r into glass, whose light falls from top.
+void frost(const Rect& r0, u32 face, u32 tint, i32 top, i32 bottom) {
+    const Rect r = intersect(r0, Rect{0, 0, g_to.w, g_to.h});
+    if (r.empty() || !glass_here()) return;
+    for (i32 y = r.top; y < r.bottom; ++y) {
+        u32* row = frame_pixels() + size_t(y) * g_to.w + r.left;
+        glass_row(row, row, g_backdrop.row(r.left, y, r.width()), r.width(), face, tint, glass_shine(y, top, bottom));
+    }
+}
+
+float frame_distance(const Rect& b, int x, int y, int radius);
+
+// Makes a floating bar of the glass in wr: round ends with the wallpaper beside them, and a line of light along the edge that is
+// brightest at two opposite corners. The straight middle costs nothing but its first and last rows.
+void round_off(const Rect& wr, const Rect& r0, u32 face) {
+    const Rect r = intersect(intersect(r0, wr), Rect{0, 0, g_to.w, g_to.h});
+    if (r.empty() || !glass_here() || !display().background) return;
+    const int radius = wr.height() / 2, line = std::max(1, dp(1));
+    const float most = (face >> 8 & 0xFF) < 128 ? 120.f : 255.f;
+    for (i32 y = r.top; y < r.bottom; ++y) {
+        u32* row = frame_pixels() + size_t(y) * g_to.w;
+        const u32* paper = reinterpret_cast<const u32*>(display().background) + size_t(y) * g_to.w;
+        const bool edge = y < wr.top + line || y >= wr.bottom - line;
+        for (i32 x = r.left; x < r.right; ++x) {
+            if (!edge && x >= wr.left + radius && x < wr.right - radius) {
+                x = wr.right - radius - 1;
+                continue;
+            }
+            const float d = frame_distance(wr, x, y, radius);
+            if (d <= -float(line) - .5f) continue;
+            const float k = (float(x - wr.left) / wr.width() + float(y - wr.top) / wr.height()) / 2;
+            const float light = k < .32f ? 1 - k / .32f * .75f : k < .62f ? .25f - (k - .32f) / .3f * .13f : .12f + (k - .62f) / .38f * .83f;
+            const u32 lit = mix(0xFFFFFF, row[x], u32(most * light * std::clamp(d + line + .5f, 0.f, 1.f)));
+            row[x] = mix(lit, paper[x], u32(255 * std::clamp(.5f - d, 0.f, 1.f)));
+        }
+    }
+}
+
+bool named(Window* w, std::u16string_view name, bool whole) {
+    if (!w->cls) return false;
+    const std::u16string n = str(w->cls->name);
+    return whole ? n == name : n.starts_with(name);
+}
+
+// The title bar that draw_frame painted, or the whole taskbar.
+void frost_window(Window* w, const Rect& r) {
+    if (!glass_here() || w->child()) return;
+    const Rect wr = w->rect();
+    const u32 s = w->style();
+    if ((s & WS_CAPTION) == WS_CAPTION) {
+        if ((s & WS_MINIMIZE) || w->server_proc) return;
+        const Rect cap{wr.left, wr.top, wr.right, std::min(w->client().top, wr.top + frame_width(w) + dp(23))};
+        if (!cap.empty()) frost(intersect(r, cap), caption_face(w), kCaptionTint, std::max(0, cap.top), cap.bottom);
+    } else if (w->surf_h > 1 && w->surf_w > 0 && named(w, u"Shell_TrayWnd", true)) {
+        const u32 face = w->surf[size_t(w->surf_h - 1) * w->surf_w];  // no button reaches into the corner
+        frost(intersect(r, wr), face, kBarTint, wr.top, wr.bottom);
+        round_off(wr, r, face);
+    }
+}
+
 void copy_window(Window* w, const Rect& r0) {
     const Rect wr = w->rect();
     Rect r = intersect(r0, Rect{wr.left, wr.top, wr.left + w->surf_w, wr.top + w->surf_h});
@@ -236,6 +305,7 @@ void show_glass(Window* w, const Rect& r0) {
         if (r.empty()) continue;
         Painter p(frame_pixels(), g_to.w, g_to.h, r);
         draw_glass(p, w);
+        frost(r, w->dark ? 0x202020 : 0xFFFFFF, kCaptionTint, std::max(0, wr.top), std::max(0, wr.top) + dp(32));
         r = intersect(r, w->client());
         for (i32 y = r.top; y < r.bottom; ++y) {
             const u32* from = w->surf + size_t(y - wr.top) * w->surf_w - wr.left;
@@ -265,8 +335,20 @@ void blend_window(Window* w, const Rect& r0) {
     const bool colorkey = (w->layered & 1) != 0;
     const bool premul = (w->layered & 4) || see_through(w);
     const u32 alpha = w->alpha;
+    // The shell's own panels, such as Start, are glass where they are not see-through anyway.
+    const bool panel = (w->layered & 4) && w->surf_h > 2 && glass_here() && named(w, u"Pnt", false);
+    const u32 face = panel ? w->surf[size_t(2) * w->surf_w + w->surf_w / 2] & 0xFFFFFF : 0;
+    std::vector<u32> glassy(panel ? size_t(r.width()) : 0);
     for (i32 y = r.top; y < r.bottom; ++y) {
         const u32* from = w->surf + size_t(y - wr.top) * w->surf_w - wr.left;
+        if (panel) {
+            glass_row(glassy.data(), from + r.left, g_backdrop.row(r.left, y, r.width()), r.width(), face, kPanelTint, 0);
+            for (i32 i = 0; i < r.width(); ++i) {
+                const u32 s = from[r.left + i];
+                glassy[size_t(i)] = s >> 24 == 255 ? glassy[size_t(i)] | 0xFF000000 : s;
+            }
+            from = glassy.data() - r.left;
+        }
         u32* to = out + size_t(y) * g_to.w;
         i32 x = r.left;
         if (!colorkey && !premul && alpha == 255) {
@@ -348,6 +430,7 @@ Rect visible_frame(Window* w) {
 
 void opaque_window(Window* w, const Rect& r) {
     copy_window(w, r);
+    frost_window(w, r);
     show_glass(w, r);
     if (w->overlays) lay_over(w, r);
 }
@@ -379,8 +462,8 @@ float frame_distance(const Rect& b, int x, int y, int radius) {
 }
 
 void compose_frame(Window* w, const Rect& b, const Rect& clip) {
-    const int radius = dp(8), drop = dp(5), reach = dp(20);
-    const u32 line = w->nc_active ? 0x737373 : 0xA8A8A8;
+    const int radius = dp(kCorner), drop = dp(5), reach = dp(20);
+    const u32 line = w->dark ? (w->nc_active ? 0x737373 : 0x5A5A5A) : w->nc_active ? 0xE8F6FA : 0xC9D8DE;
     const int strength = w->nc_active ? 66 : 35;
     const Rect body = intersect(b, clip);
     const Rect center{b.left + radius, b.top + radius, b.right - radius, b.bottom - radius};
@@ -456,6 +539,7 @@ void compose(const Rect& dirty) {
     struct Later { Window* w; Rects r; Rect frame; };
     std::vector<Later> later;
     if (ready()) {
+        if (!g_to.view) g_backdrop.update(reinterpret_cast<const u32*>(display().background), g_to.w, g_to.h);
         for (Window* w = desktop()->first_child(); w && !left.empty(); w = w->next()) {
             if (!w->visible() || !w->surf || w->destroying || view_of(w) != g_to.view) continue;
             if (w->layered && !(w->layered & 8)) continue;  // not told how to look yet
@@ -465,7 +549,7 @@ void compose(const Rect& dirty) {
                 if (area.empty()) continue;
                 later.push_back({w, std::move(area), b});
                 // Leave the background available beneath the corners and shadow.
-                subtract(left, Rect{b.left, b.top + dp(8), b.right, b.bottom - dp(8)});
+                subtract(left, Rect{b.left, b.top + dp(kCorner), b.right, b.bottom - dp(kCorner)});
                 continue;
             }
             if (!w->layered && !see_through(w) && !g_to.view)

@@ -66,6 +66,12 @@ call :icon "Google Chrome" "%ProgramFiles%\Google\Chrome\Application\chrome.exe"
 rd /s /q chrome
 goto done
 
+:libreoffice
+start /wait pntshell.exe msi "%~dp0libreoffice.msi" /passive /norestart CREATEDESKTOPLINK=1 ISCHECKFORPRODUCTUPDATES=0
+if not exist "%ProgramFiles%\LibreOffice\program\soffice.exe" goto failed
+del libreoffice.msi
+goto done
+
 :everything
 %Z% x -y -bso0 -bsp1 everything.zip -o"%ProgramFiles%\Everything" || goto failed
 move /y "%ProgramFiles%\Everything\EverythingARM64.exe" "%ProgramFiles%\Everything\Everything.exe" >nul

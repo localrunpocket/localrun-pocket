@@ -1,5 +1,7 @@
 # USB optical drive passthrough (design note)
 
+> From [PocketNT](https://github.com/everettjf/PocketNT), which LocalRun Pocket is based on; the parts it describes are PocketNT's.
+
 This document outlines the staged plan for [#124](https://github.com/everettjf/PocketNT/issues/124) — accessing external USB CD/DVD
 drives on Android without root via Android's `UsbManager` API.
 

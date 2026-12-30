@@ -25,12 +25,12 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Whether there is a newer PocketNT. At most once a day the app asks GitHub for the address of the latest release, which
+ * Whether there is a newer LocalRun Pocket. At most once a day the app asks GitHub for the address of the latest release, which
  * ends in its version. If that is newer, it reads what has changed, and shows it. The browser gets the new version
  * when the user wants it, and Android installs it, which asks and takes only one with the same signature. It can be turned off.
  */
 final class Updates {
-    private static final String REPO = "everettjf/PocketNT";
+    private static final String REPO = "localrunpocket/localrun-pocket";
     static final String PAGE = "https://github.com/" + REPO + "/releases/latest";
     private static final int MOST_NOTES = 1 << 20;
     private static final Pattern TAG = Pattern.compile("/releases/tag/v(\\d+(?:\\.\\d+)*)$");
@@ -115,7 +115,7 @@ final class Updates {
      * downloads programs, looks to Google Play Protect like those that bring harmful ones.
      */
     private static void get(Activity a, String latest) {
-        Help.open(a, "https://github.com/" + REPO + "/releases/download/v" + latest + "/PocketNT-" + latest + ".apk");
+        Help.open(a, "https://github.com/" + REPO + "/releases/download/v" + latest + "/LocalRun-Pocket-" + latest + ".apk");
     }
 
     private interface Answer {
@@ -200,7 +200,7 @@ final class Updates {
     static String read(String address) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(address).openConnection();
         try {
-            c.setRequestProperty("User-Agent", "PocketNT");
+            c.setRequestProperty("User-Agent", "LocalRun");
             c.setConnectTimeout(10000);
             c.setReadTimeout(10000);
             if (c.getResponseCode() != 200) throw new IOException(c.getURL().getHost() + ": " + c.getResponseCode());
@@ -221,7 +221,7 @@ final class Updates {
             c = (HttpURLConnection) new URL(PAGE).openConnection();
             c.setInstanceFollowRedirects(false);  // where it leads is the answer
             c.setRequestMethod("HEAD");
-            c.setRequestProperty("User-Agent", "PocketNT");
+            c.setRequestProperty("User-Agent", "LocalRun");
             c.setConnectTimeout(10000);
             c.setReadTimeout(10000);
             c.getResponseCode();

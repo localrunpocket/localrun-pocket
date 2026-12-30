@@ -1,5 +1,7 @@
 # Vulkan for Windows programs (design & foundation)
 
+> From [PocketNT](https://github.com/everettjf/PocketNT), which LocalRun Pocket is based on; the parts it describes are PocketNT's.
+
 Tracked under [issue #132](https://github.com/everettjf/PocketNT/issues/132) (*Games and emulators* for PocketNT 0.3).
 
 ## Why a separate ICD bridge

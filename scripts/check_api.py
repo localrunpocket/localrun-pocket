@@ -31,6 +31,7 @@ GUARDED = {
     "android/view/WindowInsets.getInsetsIgnoringVisibility(I)Landroid/graphics/Insets;",
     "android/view/WindowInsets.getRoundedCorner(I)Landroid/view/RoundedCorner;",
     "android/view/RoundedCorner.getRadius()I",
+    "android/view/WindowInsets$Type.captionBar()I",
     "android/view/WindowInsets$Type.displayCutout()I",
     "android/view/WindowInsets$Type.ime()I",
     "android/view/WindowInsets$Type.navigationBars()I",

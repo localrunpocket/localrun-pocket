@@ -12,7 +12,7 @@ constexpr ULONG_PTR kStartProgram = 0x504E5453;  // to its window as WM_COPYDATA
 
 // For the shell's other windows, on the same thread.
 bool on_taskbar(HWND w);  // whether it has a button
-HICON icon_of(HWND w);
+HICON icon_of(HWND w, bool large = false);
 void bring(HWND w);       // to the front, from the taskbar too
 void changed();           // draws it again
 RECT tray_rect(int i);    // where an icon of the notification area is, on the screen

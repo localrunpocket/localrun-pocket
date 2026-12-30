@@ -1,12 +1,14 @@
 # Development
 
+> From [PocketNT](https://github.com/everettjf/PocketNT), which LocalRun Pocket is based on; the parts it describes are PocketNT's.
+
 ## Build
 
 This takes a macOS or Linux computer with the Android NDK, SDK build tools, CMake, Ninja,
 [Zig](https://ziglang.org), Python 3 and a JDK.
 
 ```bash
-git clone https://github.com/everettjf/PocketNT.git && cd PocketNT
+git clone https://github.com/localrunpocket/localrun-pocket.git && cd localrun-pocket
 ```
 
 | Script | Builds |

@@ -9,6 +9,7 @@ permissions:
   contents: read
 jobs:
   images:
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -17,6 +18,7 @@ jobs:
 
   # The programs that the app offers to install, at their makers' sites: a new version may have replaced one.
   programs:
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

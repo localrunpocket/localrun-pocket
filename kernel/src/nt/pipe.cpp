@@ -250,6 +250,13 @@ int receive_fd(int channel) {
     return fd;
 }
 
+// Whether this app has the other end. The address is one that every app on the phone can ask for.
+bool ours(int s) {
+    ucred who{};
+    socklen_t n = sizeof who;
+    return getsockopt(s, SOL_SOCKET, SO_PEERCRED, &who, &n) == 0 && who.uid == getuid();
+}
+
 // Takes the client that waits at a listening server end, if there is one, or gets it from another process that has the same end.
 bool accept_client(File& f) {
     if (!f.pipe) return true;
@@ -259,6 +266,10 @@ bool accept_client(File& f) {
     int s = -1, from = -1;
     for (int tries = 0;; ++tries) {
         s = ::accept4(f.fd, nullptr, nullptr, SOCK_CLOEXEC | SOCK_NONBLOCK);
+        if (s >= 0 && !ours(s)) {
+            ::close(s), s = -1;
+            continue;
+        }
         if (s >= 0 || peers.empty()) break;
         const bool taken = errno == EINVAL;  // it was shut down: somebody has the client, and is about to send it
         for (int p : peers)

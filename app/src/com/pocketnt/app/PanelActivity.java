@@ -357,7 +357,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
 
     /** Saved render resolution percent (100 = Native, 75, 50, 35, 25, or 0 = Custom WxH). */
     protected int savedResScale() {
-        int r = getSharedPreferences("app", MODE_PRIVATE).getInt(PREF_RES_SCALE, 100);
+        int r = getSharedPreferences("app", MODE_PRIVATE).getInt(PREF_RES_SCALE, Older.usualResolution(this));
         if (r == 0 || r == 25 || r == 35 || r == 50 || r == 75 || r == 100) return r;
         return 100;
     }
@@ -470,6 +470,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
 
     protected void keepClear(WindowInsets in) {
         clear = in == null || !staysClear() ? Insets.NONE : Insets.max(Older.camera(in), Insets.of(0, 0, 0, Older.navigation(in)));
+        if (in != null) clear = Insets.max(clear, Insets.of(0, Older.caption(in), 0, 0));  // nothing under it can be tapped
         placePanel(beside);
     }
 

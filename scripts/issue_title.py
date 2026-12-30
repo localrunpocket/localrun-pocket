@@ -10,7 +10,7 @@ import sys
 
 LONGEST = 100
 # What a title may consist of and still say nothing.
-EMPTY = re.compile(r"(\s|[^\w]|_|\b(device|program|programs|bug|issue|problem|report|pocketnt|help|help me|test|title|\d+)\b)*", re.I)
+EMPTY = re.compile(r"(\s|[^\w]|_|\b(device|program|programs|bug|issue|problem|report|pocketnt|localrun|help|help me|test|title|\d+)\b)*", re.I)
 
 
 def fields(body):
@@ -27,7 +27,7 @@ def line(text):
     """The first line that says something: no log, no link to a file, no code."""
     for one in text.split("\n"):
         one = one.strip()
-        if one.startswith("```") or re.match(r"PocketNT \d", one):
+        if one.startswith("```") or re.match(r"(?:LocalRun|PocketNT) \d", one):
             return ""
         one = re.sub(r"!?\[[^\]]*\]\([^)]*\)|<[^>]*>|https?://\S+", "", one).strip(" \t-*#>`")
         if len(re.sub(r"\W", "", one)) >= 3:
