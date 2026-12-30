@@ -19,7 +19,7 @@ Everything else on the network is done by the Windows programs that you start.
 ## Reporting
 
 Please report privately, with *Report a vulnerability* on the repository's
-[Security page](https://github.com/localrunpocket/localrun-pocket/security), not in a public issue. Of interest are above all:
+[Security page](https://github.com/localrunpocket/localrun-pocket/security), or by mail to contact@localrun.io, not in a public issue. Of interest are above all:
 
 - ways for a Windows program to get more than the app has;
 - ways for another Android app to run programs in LocalRun or to read its files without the user;

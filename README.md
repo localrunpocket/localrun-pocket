@@ -71,6 +71,10 @@ git clone https://github.com/localrunpocket/localrun-pocket.git && cd localrun-p
 [Development](docs/development.md) says what it needs. More: [use](docs/use.md) · [programs](docs/programs.md) · [architecture](docs/architecture.md) ·
 [roadmap and known limits](docs/roadmap.md) · [contributing](CONTRIBUTING.md)
 
+## Contact
+
+contact@localrun.io. For problems with the app an [issue](https://github.com/localrunpocket/localrun-pocket/issues/new/choose) is better, since others can find it.
+
 ## License
 
 [GPL-3.0](LICENSE), with PocketNT's [additional terms](ADDITIONAL-TERMS.md) on its name and icon. No warranty.

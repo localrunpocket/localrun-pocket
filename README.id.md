@@ -38,6 +38,10 @@ Android bisa memberi peringatan karena aplikasi ini bukan dari Google Play. Andr
 Program berjalan dengan hak aplikasi Android ini saja. Di dalamnya, batas keamanan milik Windows **tidak** ditegakkan, jadi sandbox browser melindungi lebih sedikit
 daripada di Windows asli. Jangan buka berkas yang tidak kamu percaya, dan pikir dua kali sebelum masuk ke akun penting di sana. Selengkapnya di [SECURITY.md](SECURITY.md).
 
+## Kontak
+
+contact@localrun.io. Untuk masalah pada aplikasi, lebih baik [buat laporan di sini](https://github.com/localrunpocket/localrun-pocket/issues/new/choose).
+
 ## Lisensi
 
 [GPL-3.0](LICENSE), dengan [ketentuan tambahan](ADDITIONAL-TERMS.md) PocketNT soal nama dan ikonnya. Tanpa jaminan.
