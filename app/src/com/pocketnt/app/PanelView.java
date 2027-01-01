@@ -152,8 +152,17 @@ final class PanelView extends View {
 
     /** Shows this frame; called from the link's thread each time a part of it changed. */
     void show(Bitmap b) {
+        if (ended) return;
         shown = b;
         if (!externalTouchpad) postInvalidateOnAnimation();
+    }
+
+    private volatile boolean ended;
+
+    /** The activity is gone. Android can keep what it was for long, and a picture of the screen is many megabytes. */
+    void end() {
+        ended = true;
+        shown = null;
     }
 
     void setCaret(Rect r, Rect window) {

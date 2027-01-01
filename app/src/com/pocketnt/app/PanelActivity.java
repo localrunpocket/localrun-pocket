@@ -211,6 +211,12 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         session.sleep.visibilityChanged();
     }
 
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (panel != null) panel.end();
+    }
+
     /** The panel has another size, or is seen again or no more. */
     protected abstract void onSize();
 

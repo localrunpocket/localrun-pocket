@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.7
+
+- **Less memory** after LocalRun moved between the phone's screen and another one, as with scrcpy. Android started its window anew each time,
+  and the old ones stayed in memory with their pictures of the screen.
+
 ## 0.9.6
 
 The first public version of LocalRun Pocket. It is made from PocketNT 0.3.1, with these changes:
