@@ -3,7 +3,8 @@
 ## 0.9.7
 
 - **Less memory** after LocalRun moved between the phone's screen and another one, as with scrcpy. Android started its window anew each time,
-  and the old ones stayed in memory with their pictures of the screen.
+  and the old ones stayed in memory with their pictures of the screen. The same happened when Windows was
+  shut down and started again.
 
 ## 0.9.6
 

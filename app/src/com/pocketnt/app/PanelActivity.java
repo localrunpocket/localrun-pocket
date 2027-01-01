@@ -76,8 +76,8 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         keepsCrashes = true;
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         if (Build.VERSION.SDK_INT >= 33) {
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::onBackPressed);
+            back = new Back(this);
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, back);
         }
     }
 
@@ -215,6 +215,26 @@ abstract class PanelActivity extends Activity implements Link.Listener {
     protected void onDestroy() {
         super.onDestroy();
         if (panel != null) panel.end();
+        if (Build.VERSION.SDK_INT < 33 || back == null) return;
+        getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(back);
+        back.to = null;
+    }
+
+    private Back back;
+
+    /** Android's system can keep it for long after the activity has ended: it must not keep the activity as well. */
+    @android.annotation.TargetApi(33)
+    private static final class Back implements android.window.OnBackInvokedCallback {
+        private PanelActivity to;
+
+        Back(PanelActivity to) {
+            this.to = to;
+        }
+
+        @Override
+        public void onBackInvoked() {
+            if (to != null) to.onBackPressed();
+        }
     }
 
     /** The panel has another size, or is seen again or no more. */
