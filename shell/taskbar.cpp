@@ -449,6 +449,64 @@ static void menu(POINT at) {
     }
 }
 
+// What a window's button shows at a right click: the window's own menu and, as with Windows' developer setting, "End task". The menu
+// is a copy of ours, so it opens for a program that hangs too.
+static bool can_end_tasks() {
+    DWORD on = 1, size = sizeof on;  // Windows' own setting; without it ours is on
+    RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings", L"TaskbarEndTask",
+                 RRF_RT_REG_DWORD, nullptr, &on, &size);
+    return on != 0;
+}
+
+static void end_task(HWND w, DWORD process) {
+    DWORD now = 0;
+    GetWindowThreadProcessId(w, &now);
+    if (now != process) return;  // it has closed while the menu was open
+    HANDLE h = OpenProcess(PROCESS_TERMINATE, FALSE, process);
+    const bool ended = h && TerminateProcess(h, 1);
+    const DWORD why = GetLastError();
+    if (h) CloseHandle(h);
+    if (ended) return;
+    wchar_t text[256] = L"";
+    FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr, why, 0, text, 256, nullptr);
+    MessageBoxW(nullptr, text, text_of(Text::EndTask), MB_ICONWARNING | MB_SETFOREGROUND);
+}
+
+static void window_menu(HWND w, POINT at) {
+    constexpr UINT kEnd = 1;  // the commands of a window's menu are all larger
+    DWORD process = 0;
+    GetWindowThreadProcessId(w, &process);
+    if (!process || process == GetCurrentProcessId() || GetKeyState(VK_SHIFT) < 0 || !can_end_tasks()) {
+        PostMessageW(w, 0x313, 0, MAKELPARAM(at.x, at.y));  // the window shows its menu itself
+        return;
+    }
+    HMENU m = ui::popup_menu(), own = IsWindowEnabled(w) ? GetSystemMenu(w, FALSE) : nullptr;
+    const int count = own ? GetMenuItemCount(own) : 0;
+    for (int i = 0; i < count; i++) {
+        wchar_t text[256] = L"";
+        MENUITEMINFOW item{};
+        item.cbSize = sizeof item;
+        item.fMask = MIIM_FTYPE | MIIM_STATE | MIIM_ID | MIIM_STRING | MIIM_BITMAP | MIIM_SUBMENU;
+        item.dwTypeData = text;
+        item.cch = 256;
+        if (GetMenuItemInfoW(own, i, TRUE, &item) && !(item.fType & MFT_OWNERDRAW) && item.wID != kEnd) InsertMenuItemW(m, GetMenuItemCount(m), TRUE, &item);
+    }
+    if (GetMenuItemCount(m) > 0) AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(m, MF_STRING, kEnd, text_of(Text::EndTask));
+    SetForegroundWindow(g_window);
+    const UINT command = TrackPopupMenu(m, Canvas::menu(TPM_RETURNCMD | TPM_BOTTOMALIGN), at.x, at.y, 0, g_window, nullptr);
+    for (int i = GetMenuItemCount(m); i-- > 0;) RemoveMenu(m, i, MF_BYPOSITION);  // menus inside it belong to the window
+    DestroyMenu(m);
+    if (command == kEnd) {
+        end_task(w, process);
+    } else if (command && IsWindow(w)) {
+        SetForegroundWindow(w);
+        PostMessageW(w, WM_SYSCOMMAND, command, MAKELPARAM(at.x, at.y));
+    }
+    refresh();
+    changed();
+}
+
 struct Key { UINT modifiers, vk; };
 static const Key kKeys[] = {
     {MOD_ALT, VK_TAB}, {MOD_ALT | MOD_SHIFT, VK_TAB}, {MOD_WIN, VK_TAB}, {MOD_WIN, 'E'}, {MOD_WIN, 'R'}, {MOD_WIN, 'D'},
@@ -614,7 +672,7 @@ static LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
             Place at = place_at(p.x);
             p = Canvas::on_screen(w, p);
             if (at.part == Part::Tray) tray::mouse(at.index, msg, p);
-            else if (at.part == Part::Window) PostMessageW(g_buttons[at.index].window, 0x313, 0, MAKELPARAM(p.x, p.y));  // its own menu
+            else if (at.part == Part::Window) window_menu(g_buttons[at.index].window, p);
             else menu(p);
             return 0;
         }

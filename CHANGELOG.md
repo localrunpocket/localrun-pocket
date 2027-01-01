@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.8
+
+- **End task** is in the menu of a program's button on the taskbar. It ends the program at once, also one that hangs; what was not saved is lost. Shift and a right click show the menu that the program makes itself. Windows' own setting, `TaskbarEndTask`, turns it off.
+
 ## 0.9.6
 
 The first public version of LocalRun Pocket. It is made from PocketNT 0.3.1, with these changes:
