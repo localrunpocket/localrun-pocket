@@ -10,7 +10,8 @@ Windows program has it. Do not use LocalRun to open what you do not trust.
 ## What the app does on the network
 
 - It downloads Windows from Microsoft's server, over plain HTTP as that server offers it, and checks its SHA-256 before it is used.
-- *Get programs* downloads from the makers' own sites and checks each file's SHA-256.
+- *Get programs* downloads from the makers' own sites over HTTPS and checks each file's SHA-256. Google Chrome is the exception:
+  it is always the newest version, so there is no SHA-256 to check it against.
 - Once a day it asks GitHub whether there is a newer version. *Help and feedback* → *Check for a new version* turns that off.
 - There is no account, no advertising and no measuring of use. A report is only sent if you send it.
 
